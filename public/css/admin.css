@@ -236,7 +236,7 @@ progress::-moz-progress-bar { background: var(--orange); }
 .msg__atts { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .msg__actions { margin-top: 10px; }
 /* Pipeline board */
-.board { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; align-items: flex-start; scroll-snap-type: x proximity; }
+.board { position: relative; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; align-items: flex-start; scroll-snap-type: x proximity; }
 .board__col { flex: 0 0 250px; background: #E5E2D9; border-radius: 6px; padding: 8px; scroll-snap-align: start; min-height: 120px; }
 .board__col.is-over { outline: 3px dashed var(--orange); outline-offset: -3px; }
 .board__title { font-size: 16px; display: flex; justify-content: space-between; gap: 6px; }
@@ -257,3 +257,5 @@ progress::-moz-progress-bar { background: var(--orange); }
 .goal-item progress { width: 100%; height: 10px; accent-color: var(--orange); }
 .goal-item--done progress { accent-color: var(--ok); }
 .work-card .page-head { align-items: flex-start; }
+/* Absolutely positioned (visually hidden) labels inside horizontal scrollers must not widen the page */
+.table-wrap { position: relative; }

@@ -116,6 +116,103 @@ Each email has a de-duplication key, so retries and double-clicks never send it 
 
 New-order notifications go to the recipients in **Settings → Notifications**. If none are set, they go to `ADMIN_NOTIFICATION_EMAIL`.
 
+## Email, inbox, prospects & outreach (CRM)
+
+Admin navigation: **Dashboard · Today · Inbox · Prospects · Campaigns · Orders · Customers · Products · Suppliers · Financials · Reports · Settings**. Every page works on a phone.
+
+### Connecting mailboxes (Settings → Email accounts)
+
+| Provider | How it connects |
+|---|---|
+| Google Workspace / Gmail | OAuth ("Connect with Google") once `GOOGLE_CLIENT_ID/SECRET` are set; otherwise a Google **app password** over SMTP/IMAP |
+| Microsoft 365 / Outlook | OAuth once `MICROSOFT_CLIENT_ID/SECRET` are set; app passwords only if your tenant allows SMTP AUTH |
+| Any other host | SMTP (sending) + IMAP (reply sync) with username and password |
+| Test mailbox | Development only (`ALLOW_MOCK_EMAIL`). Mail is stored locally and never delivered |
+
+- Each account has a sender name, signature, **purpose** (transactional / outreach / general), daily limit, sending days and hours, spacing between outreach emails, and an active/paused status.
+- Each account also shows its connection test, sync status and last error.
+- Passwords and OAuth tokens are encrypted with AES-256-GCM using `CREDENTIALS_ENCRYPTION_KEY`, and are never shown again.
+- Keep order email and cold outreach on **separate** mailboxes, ideally on a separate outreach domain or subdomain. Campaigns refuse to send from a transactional account.
+- When an active **transactional** account exists, order emails (proof ready, payment requested, etc.) go out through it. Otherwise the `EMAIL_*` environment provider is used.
+
+OAuth app setup:
+
+- **Google:** in Google Cloud, create a Web OAuth client with the Gmail scope `https://mail.google.com/` and the redirect URI `<BASE_URL>/admin/settings/email-accounts/oauth/gmail/callback`. While the app is in "Testing", add your address as a test user.
+- **Microsoft:** create an Entra app registration with the delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid`, `email` and `profile`, and the redirect URI `<BASE_URL>/admin/settings/email-accounts/oauth/microsoft/callback`.
+
+### Inbox
+
+- One inbox for every connected mailbox, with folders: Inbox, Unread, Sent, Drafts, Scheduled & outbox, and Archive.
+- Search, conversation threads and attachments.
+- Compose, reply, reply-all, forward, schedule, archive and mark unread, all without opening Gmail or Outlook.
+- Replies sync over IMAP every `EMAIL_SYNC_MINUTES` minutes, or on demand.
+- Conversations attach automatically to the matching prospect, customer or order (`CPS-####` in the subject).
+- A reply from a prospect moves them to *Replied* and stops their sequence.
+
+### Prospects & pipeline
+
+- Prospects are kept separate from customers.
+- They have custom fields, tags, industries and lead sources (editable in Settings → Outreach & compliance), duplicate detection, and a full activity history.
+- **List** view with filters and bulk actions, and a drag-and-drop **Pipeline board**. Each card also has a stage menu for keyboard and touch use.
+- **Customer** (or a paid order) converts the prospect and moves their email history onto the customer profile.
+- **Do Not Contact** adds them to the suppression list.
+- Each prospect has quick actions: email with template preview, call (`tel:`), text (`sms:`, which opens your phone's messaging app; nothing is sent automatically), log a call, text or conversation, schedule a follow-up, change stage, and convert.
+
+### CSV import (Prospects → Import CSV)
+
+1. Upload the file.
+2. Map the columns (most are guessed for you).
+3. Set a default industry, tags and lead source.
+4. Review every row before committing.
+
+Rows are flagged as invalid email, duplicate in the file, existing prospect or customer, or on the suppression list. Duplicates can be skipped, or used to fill blank fields only.
+
+Import history and a skipped-rows CSV report are kept. **Importing never sends email.**
+
+### Campaigns & sequences
+
+- A new campaign is a **draft** with the default sequence:
+  - Day 1: Introduction
+  - Day 4: First follow-up (sent as a reply)
+  - Day 10: Final follow-up
+- Timing and text are editable per campaign. Templates live under Campaigns → Email templates and support `{{first_name}}`, `{{business_name}}`, `{{industry}}`, `{{city}}`, `{{state}}`, `{{website}}`, `{{sender_name}}`, `{{order_form_url}}` and `{{unsubscribe_url}}`. Each variable has a natural fallback, or you can set your own with `{{first_name|there}}`.
+- A campaign sends **only after you review the exact emails and explicitly activate it**. Activation is refused until these are all in place:
+  - an accurate sender name and an outreach account
+  - your legal name, identification line and a physical mailing address
+  - `BASE_URL`, so unsubscribe links work
+  - at least one prospect
+  - an overlapping sending window
+- Emails go out **one at a time to one recipient**, never CC or BCC. They respect the campaign and account daily limits, the sending days and hours (`BUSINESS_TIMEZONE`), and the spacing between messages.
+- A sequence stops automatically on a reply, an unsubscribe or opt-out reply, a do-not-contact request, a hard bounce, a spam complaint, an order or quote request, conversion to a customer, archiving, or a manual stop.
+- Outreach can be paused per prospect, per campaign, or for **all** outreach (Campaigns → *Pause all outreach*).
+- **Reliability:** the queue lives in PostgreSQL.
+  - Each email has a unique de-duplication key, and is claimed atomically before it is sent.
+  - After a crash or redeploy, messages that were claimed but never handed to the mail server go back in the queue.
+  - A message that may already have been handed over is marked *interrupted* and is **never re-sent automatically**; you can retry it from the outbox.
+  - Scheduled campaigns survive Railway restarts.
+
+### Compliance (CAN-SPAM)
+
+- Every outreach email ends with your identification line, legal name and mailing address, plus a working unsubscribe link (`/u/<token>`, which needs no login).
+- Each email also carries `List-Unsubscribe` and one-click `List-Unsubscribe-Post` headers.
+- Unsubscribes, hard bounces (from DSN reports), spam complaints (ARF reports) and "please remove me" replies are added to the **global suppression list** immediately, and stop all sequences.
+- The suppression list (Settings → Suppression list) also accepts `@domain.com` entries and can be exported.
+- Every send, failure, bounce, opt-out, pause and activation is recorded in Settings → Send log.
+- Open and click tracking are **off by default**.
+- Settings → Outreach & compliance includes SPF, DKIM and DMARC guidance and a DNS checker.
+- The app has no list buying, no account rotation or mass account creation, and no evasive sending. Keep volume low and personal: warm a new mailbox up at 10–20 emails a day.
+
+### Today, goals & reports
+
+- **Today** shows:
+  - new prospects to contact, follow-ups due, unread replies and warm leads
+  - emails going out today, and quotes and orders awaiting action
+  - one-at-a-time work queues with quick actions
+- **Daily goals** (defaults: 50 prospects, 25 initial contacts, all follow-ups, 5 conversations, $400 gross profit) appear on Today and the Dashboard. Edit them in Outreach & compliance. Goals never override limits, suppression or schedules.
+- **Reports** show prospects added, emails sent, replies, positive responses, unsubscribes, bounces, complaints, quotes, orders, customers, revenue, gross profit, reply and conversion rates, and average profit per customer. Filter by campaign, industry, location and date range, and export to CSV.
+- Orders are attributed to the prospect by email or phone, and to the campaign that reached them.
+- **Financials** holds the order profit report.
+
 ## Payments
 
 - **Default (no credentials needed):** paste a payment or invoice link from Square, QuickBooks, PayPal, Stripe or similar on the order, or set payment instructions. Then **Record payment** when the money arrives. Recording a payment updates the payment status, and the order status where it applies.
@@ -155,7 +252,9 @@ Each item appears on the dashboard **Launch checklist** until you finish it:
 - [ ] **Public contact phone or email** (Settings → Contact). Contact details stay hidden on the site until you enter them. The site never shows placeholder numbers.
 - [ ] **Notification recipients** for new orders.
 - [ ] **BASE_URL / custom domain.**
-- [ ] **Email provider** variables and a sending domain.
+- [ ] **Email**: connect a transactional mailbox in Settings → Email accounts, or set the `EMAIL_*` provider variables, plus a sending domain with SPF, DKIM and DMARC.
+- [ ] **Outreach**: connect a separate outreach mailbox (OAuth needs `GOOGLE_*`/`MICROSOFT_*`), and set `CREDENTIALS_ENCRYPTION_KEY`.
+- [ ] **Outreach compliance**: legal business name and a physical mailing address (street or registered P.O. box), in Settings → Outreach & compliance.
 - [ ] **Review the draft Privacy Policy and Terms** (`/privacy`, `/terms`). They're starting drafts, not legal advice. Have them reviewed, edit the text in `src/views/public/privacy.ejs` and `terms.ejs`, then tick the box in Settings → Legal.
 - [ ] Optional: business address and social links. These are shown, and added to the structured data, only once you enter them.
 - [ ] Optional: the logo shown in emails and on the site, and package prices, FAQ and templates. All of these can be edited in the admin.
@@ -179,7 +278,9 @@ server.js               entry point (graceful shutdown)
 src/app.js              Express app, security headers, routes
 src/config.js           environment configuration
 src/db/                 pool, migrations (SQL), seed
-src/lib/                domain logic: orders, customers, proofs, email, reports, storage, stripe…
+src/lib/                domain logic: orders, customers, proofs, email, reports, storage, stripe,
+                        prospects, outreach (campaigns), analytics, worker (background queue)
+src/lib/mail/           mailboxes, OAuth, outbox queue, inbox sync/ingest, compliance, personalization
 src/routes/             public, proof, stripe-webhook, admin/*
 src/views/              EJS templates (public, admin, partials)
 public/                 static assets (CSS, JS, fonts, images)
