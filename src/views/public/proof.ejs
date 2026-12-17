@@ -1,0 +1,92 @@
+<%- include('../partials/head', { description: '' }) %>
+<body>
+<%- include('../partials/site-header') %>
+<main id="main" class="page">
+  <div class="wrap wrap--narrow">
+    <div class="panel">
+      <div class="proof-head">
+        <h1 class="page-title">Design proof</h1>
+        <p class="proof-meta"><strong><%= order.business_name %></strong> · Order <%= order.request_number %></p>
+        <% if (current) { %><p class="proof-meta">Product: <strong><%= current.label %></strong> · Version <%= current.version %></p><% } %>
+      </div>
+
+      <% if (approvedFlash) { %><div class="status-banner status-banner--ok" role="status">Thank you! Your design is approved. We'll be in touch about payment and production.</div><% } %>
+      <% if (changesFlash) { %><div class="status-banner status-banner--info" role="status">Thanks — we received your change request and will send you a revised proof.</div><% } %>
+
+      <% if (!current) { %>
+        <p class="lead">Your design proof isn't ready yet. We'll send you a message as soon as it is.</p>
+      <% } else { %>
+        <% if (current.note) { %><p class="pre"><%= current.note %></p><% } %>
+        <div class="proof-files">
+          <% current.files.forEach((f, i) => { const src = `/proof/${token}/file/${f.id}`; %>
+          <figure class="proof-file">
+            <% if (f.ext === 'pdf') { %>
+              <iframe src="<%= src %>" title="Proof file <%= i + 1 %>: <%= f.original_name %>" loading="lazy"></iframe>
+            <% } else { %>
+              <img src="<%= src %>" alt="Design proof <%= i + 1 %> of <%= current.files.length %> for <%= current.label %>">
+            <% } %>
+            <figcaption><span><%= f.original_name %></span><a href="<%= src %>" target="_blank" rel="noopener">Open full size</a></figcaption>
+          </figure>
+          <% }) %>
+        </div>
+
+        <% if (current.status === 'approved') { %>
+          <div class="status-banner status-banner--ok">Approved <%= fmtDateTime(current.decision.created_at) %><%= current.decision.signer_name ? ' by ' + current.decision.signer_name : '' %> (version <%= current.version %>).</div>
+          <% if (order.payment_url && order.payment_status !== 'paid') { %>
+            <h2 class="section-title">Payment</h2>
+            <% if (totals) { %>
+            <table class="totals">
+              <tr><td><%= order.package_snapshot.name %></td><td><%= money.formatCents(totals.price) %></td></tr>
+              <% if (totals.shipping) { %><tr><td>Shipping</td><td><%= money.formatCents(totals.shipping) %></td></tr><% } %>
+              <% if (totals.tax) { %><tr><td>Sales tax</td><td><%= money.formatCents(totals.tax) %></td></tr><% } %>
+              <tr class="total"><td>Total</td><td><%= money.formatCents(totals.total) %></td></tr>
+            </table>
+            <% } %>
+            <p><a class="btn btn--primary btn--block" href="<%= order.payment_url %>" rel="noopener noreferrer">Pay now</a></p>
+            <% const instr = order.payment_instructions || settings.default_payment_instructions; if (instr) { %><p class="small-print pre"><%= instr %></p><% } %>
+          <% } else if (order.payment_status === 'paid') { %>
+            <p>Payment received — thank you! Your order is in our production queue.</p>
+          <% } else { %>
+            <p>Next, we'll confirm your final total and send you a payment link. Production starts after payment.</p>
+          <% } %>
+        <% } else if (current.status === 'changes_requested') { %>
+          <div class="status-banner status-banner--info">You requested changes on <%= fmtDateTime(current.decision.created_at) %>. We're working on a revised proof and will send you a new version to approve.</div>
+          <% if (current.decision.comments) { %><p class="small-print pre">Your notes: “<%= current.decision.comments %>”</p><% } %>
+        <% } else { %>
+          <p class="lead">Please review your design carefully — check spelling, phone numbers, website, and license numbers. Nothing is printed until you approve.</p>
+          <% if (errors.form) { %><div class="status-banner status-banner--warn" role="alert"><%= errors.form %></div><% } %>
+          <div class="decision">
+            <form method="post" action="/proof/<%= token %>/decision">
+              <input type="hidden" name="form_token" value="<%= formToken %>">
+              <input type="hidden" name="proof_id" value="<%= current.id %>">
+              <input type="hidden" name="decision" value="approve">
+              <fieldset>
+                <legend>Approve design</legend>
+                <label class="check" for="attest"><input type="checkbox" id="attest" name="attest" value="1" required <%- errors.attest ? 'aria-invalid="true" aria-describedby="attest-err"' : '' %>> <span><%= attestation %></span></label>
+                <% if (errors.attest) { %><p class="field-error" id="attest-err"><%= errors.attest %></p><% } %>
+                <div class="field"><label for="signer_name">Your name <span class="opt">(optional)</span></label><input type="text" id="signer_name" name="signer_name" autocomplete="name" maxlength="100" value="<%= values.decision === 'approve' ? values.signer_name || '' : '' %>"></div>
+                <div class="field"><label for="approve_comments">Comments <span class="opt">(optional)</span></label><textarea id="approve_comments" name="comments" rows="2" maxlength="3000"></textarea></div>
+                <button class="btn btn--primary btn--block" type="submit">Approve Design</button>
+              </fieldset>
+            </form>
+            <form method="post" action="/proof/<%= token %>/decision">
+              <input type="hidden" name="form_token" value="<%= formToken %>">
+              <input type="hidden" name="proof_id" value="<%= current.id %>">
+              <input type="hidden" name="decision" value="changes">
+              <fieldset>
+                <legend>Request changes</legend>
+                <div class="field"><label for="changes_comments">What would you like changed?</label><textarea id="changes_comments" name="comments" rows="4" maxlength="3000" required <%- errors.comments ? 'aria-invalid="true" aria-describedby="comments-err"' : '' %>><%= values.decision === 'changes' ? values.comments || '' : '' %></textarea>
+                <% if (errors.comments) { %><p class="field-error" id="comments-err"><%= errors.comments %></p><% } %></div>
+                <div class="field"><label for="changes_name">Your name <span class="opt">(optional)</span></label><input type="text" id="changes_name" name="signer_name" autocomplete="name" maxlength="100"></div>
+                <button class="btn btn--navy btn--block" type="submit">Request Changes</button>
+              </fieldset>
+            </form>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+</main>
+<%- include('../partials/site-footer') %>
+</body>
+</html>

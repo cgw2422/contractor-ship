@@ -181,6 +181,17 @@ router.get('/terms', (req, res) => {
   res.render('public/terms', { title: 'Terms & Order Policy | Contractor Print Supply', canonical: res.locals.baseUrl + '/terms', description: 'Terms and order policy for Contractor Print Supply print orders.' });
 });
 
+// Optional custom site logo uploaded in Settings (raster only; served with hardened headers)
+router.get('/site-logo/:id', async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    if (!/^\d{1,12}$/.test(id) || String(res.locals.settings.site_logo_file_id) !== id) return next();
+    const f = await db.one(`SELECT * FROM files WHERE id = $1 AND kind = 'site_asset'`, [id]);
+    if (!f) return next();
+    await files.sendFile(res, f, { inline: true });
+  } catch (e) { next(e); }
+});
+
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(
     `User-agent: *\nDisallow: /admin\nDisallow: /proof/\nDisallow: /order/\nDisallow: /webhooks/\n\nSitemap: ${res.locals.baseUrl}/sitemap.xml\n`

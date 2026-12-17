@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><%= title %> · CPS Admin</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<%= assetUrl('/css/admin.css') %>">
+<script src="<%= assetUrl('/js/admin.js') %>" defer></script>
+</head>
+<body class="admin">
+<a class="skip-link" href="#main">Skip to content</a>
+<% if (admin) { %>
+<header class="a-header">
+  <div class="a-header__inner">
+    <a class="a-brand" href="/admin"><img src="/img/logo-reverse.svg" alt="Contractor Print Supply" width="1858" height="356"><span>Admin</span></a>
+    <details class="a-nav-toggle">
+      <summary>Menu</summary>
+      <nav class="a-nav" aria-label="Admin">
+        <% const nav = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'], ['/admin/customers', 'Customers'], ['/admin/reports', 'Profit'], ['/admin/products', 'Products'], ['/admin/suppliers', 'Suppliers'], ['/admin/settings', 'Settings']]; %>
+        <% nav.forEach(([href, label]) => { const active = href === '/admin' ? (path === '/admin' || path === '/admin/') : (('/admin' + path).startsWith(href) || path.startsWith(href)); %>
+          <a href="<%= href %>" <%- active ? 'aria-current="page"' : '' %>><%= label %></a>
+        <% }) %>
+        <form method="post" action="/admin/logout" class="a-nav__logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
+      </nav>
+    </details>
+  </div>
+</header>
+<% } %>
+<main id="main" class="a-main">
+<% if (flash) { %><div class="a-flash a-flash--<%= flash.type %>" role="status"><%= flash.msg %></div><% } %>

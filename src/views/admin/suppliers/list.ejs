@@ -1,0 +1,14 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Suppliers</h1><a class="btn btn--primary" href="/admin/suppliers/new">+ Add supplier</a></div>
+<p class="note-box">Internal only. Supplier names, wholesale pricing, contact details and margins are never shown on the public website or proof pages.</p>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Supplier</th><th>Contact</th><th>Supplies</th><th class="num">Orders</th><th class="num">Recorded spend</th><th>Status</th></tr></thead>
+  <tbody>
+  <% if (!suppliers.length) { %><tr><td colspan="6" class="muted">No suppliers yet.</td></tr><% } %>
+  <% suppliers.forEach((s) => { %>
+  <tr><td data-label="Supplier"><a class="rowlink" href="/admin/suppliers/<%= s.id %>"><%= s.name %></a></td><td data-label="Contact"><%= [s.contact_name, s.phone, s.email].filter(Boolean).join(' · ') || '—' %></td><td data-label="Supplies" class="small"><%= s.products_supplied %></td><td data-label="Orders" class="num"><%= s.order_count %></td><td data-label="Spend" class="num"><%= money.formatCents(s.spend) %></td><td data-label="Status"><span class="badge badge--<%= s.active ? 'ok' : 'cancelled' %>"><%= s.active ? 'Active' : 'Inactive' %></span></td></tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../_foot') %>

@@ -79,9 +79,12 @@ function createApp() {
   app.use((req, res, next) => {
     const start = process.hrtime.bigint();
     res.on('finish', () => {
-      if (/^\/(css|js|img|fonts)\//.test(req.path) || req.path === '/healthz') return;
+      const p = (req.originalUrl || '').split('?')[0];
+      if (/^\/(css|js|img|fonts)\//.test(p) || p === '/healthz') return;
       const ms = Number(process.hrtime.bigint() - start) / 1e6;
-      logger.info('request', { method: req.method, path: req.path, status: res.statusCode, ms: Math.round(ms) });
+      // Never log secret tokens from proof/confirmation URLs
+      const safePath = p.replace(/^\/proof\/[^/]+/, '/proof/[token]').replace(/^\/order\/received\/[^/]+/, '/order/received/[token]');
+      logger.info('request', { method: req.method, path: safePath, status: res.statusCode, ms: Math.round(ms), ip: req.ip });
     });
     next();
   });
@@ -155,7 +158,7 @@ function createApp() {
   return app;
 }
 
-const TZ = process.env.BUSINESS_TIMEZONE || 'America/New_York';
+const { TZ } = require('./lib/reports');
 function fmtDate(d) {
   if (!d) return '—';
   const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00Z') : new Date(d);

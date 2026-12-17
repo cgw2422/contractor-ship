@@ -1,0 +1,22 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Email log</h1><a class="btn" href="/admin/settings#notifications">← Settings</a></div>
+<p class="sub">Every email is logged once. Skipped = email not configured; failed = provider error. Order requests are always saved regardless.</p>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>When</th><th>Order</th><th>Template</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">No emails yet.</td></tr><% } %>
+  <% rows.forEach((n) => { %>
+    <tr>
+      <td data-label="When"><%= fmtDateTime(n.created_at) %></td>
+      <td data-label="Order"><% if (n.order_id) { %><a href="/admin/orders/<%= n.order_id %>"><%= n.request_number %></a><% } %></td>
+      <td data-label="Template"><%= n.template %></td>
+      <td data-label="To"><%= n.to_address %></td>
+      <td data-label="Subject"><%= n.subject %></td>
+      <td data-label="Status"><span class="badge badge--<%= n.status === 'sent' ? 'ok' : n.status === 'failed' ? 'unpaid' : 'warn' %>"><%= n.status %></span><% if (n.error) { %><div class="small muted"><%= n.error %></div><% } %></td>
+      <td><% if (n.status !== 'sent' && n.order_id) { %><form method="post" action="/admin/settings/notifications/<%= n.id %>/retry" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Retry</button></form><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../_foot') %>

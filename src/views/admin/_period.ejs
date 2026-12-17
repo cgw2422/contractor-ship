@@ -1,0 +1,13 @@
+<form method="get" class="period-form" aria-label="Date range">
+  <div class="btn-row">
+    <label class="f">Period
+      <select name="period" data-autosubmit>
+        <% periods.forEach((p) => { %><option value="<%= p.key %>" <%= period.key === p.key ? 'selected' : '' %>><%= p.label %></option><% }) %>
+      </select>
+    </label>
+    <label class="f">From <input type="date" name="from" value="<%= period.key === 'custom' ? period.from : '' %>"></label>
+    <label class="f">To <input type="date" name="to" value="<%= period.key === 'custom' ? period.to : '' %>"></label>
+    <button class="btn" type="submit">Apply</button>
+  </div>
+  <p class="sub mb0"><%= period.label %>: <%= fmtDate(period.from) %> – <%= fmtDate(period.to) %><span class="hint">(choose “Custom range” to use the dates)</span></p>
+</form>

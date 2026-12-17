@@ -1,0 +1,22 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Products &amp; packages</h1><a class="btn btn--primary" href="/admin/products/new">+ New package</a></div>
+<p class="sub">Active packages appear on the order form in this order. Price and spec changes apply to new requests only — every order keeps a snapshot of what was requested.</p>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Package</th><th>Shown as</th><th class="num">Price</th><th class="num">Est. supplier cost</th><th class="num">Est. gross profit</th><th>Status</th><th class="num">Orders</th></tr></thead>
+  <tbody>
+  <% products.forEach((p) => { %>
+    <tr>
+      <td data-label="Package"><a class="rowlink" href="/admin/products/<%= p.id %>"><%= p.name %></a><div class="small muted">/?package=<%= p.slug %></div></td>
+      <td data-label="Shown as"><%= p.summary %></td>
+      <td data-label="Price" class="num"><%= p.is_quote ? 'Quote' : money.formatCents(p.price_cents) %></td>
+      <td data-label="Est. cost" class="num"><%= p.is_quote ? '—' : money.formatCents(p.est_cost) %></td>
+      <td data-label="Est. profit" class="num"><%= p.is_quote ? '—' : money.formatCents(p.price_cents - p.est_cost) + ' (' + money.percent(p.price_cents - p.est_cost, p.price_cents) + '%)' %></td>
+      <td data-label="Status"><span class="badge badge--<%= p.active ? 'ok' : 'cancelled' %>"><%= p.active ? 'Active' : 'Hidden' %></span></td>
+      <td data-label="Orders" class="num"><%= p.order_count %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<p class="hint">Tip: link straight to a package in your outreach texts, e.g. <span class="mono"><%= baseUrl %>/?package=jobsite-pack#order</span></p>
+<%- include('../_foot') %>

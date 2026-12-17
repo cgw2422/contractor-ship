@@ -1,0 +1,61 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <h1>Orders <span class="sub">(<%= total %>)</span></h1>
+  <div class="actions">
+    <a class="btn btn--primary" href="/admin/orders/new">+ Manual order</a>
+    <a class="btn" href="/admin/orders/export.csv<%= qs ? '?' + qs : '' %>">Export CSV</a>
+  </div>
+</div>
+<form method="get" class="filters card" action="/admin/orders">
+  <label class="f">Search <input type="search" name="q" value="<%= q.q || '' %>" placeholder="Request #, business, name, phone, email, ZIP"></label>
+  <label class="f">Status
+    <select name="status">
+      <option value="">All (not archived)</option>
+      <option value="active" <%= q.status === 'active' ? 'selected' : '' %>>Active (open)</option>
+      <% c.ORDER_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= q.status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %>
+      <option value="archived" <%= q.status === 'archived' ? 'selected' : '' %>>Archived</option>
+    </select>
+  </label>
+  <label class="f">Payment
+    <select name="payment"><option value="">Any</option><% c.PAYMENT_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= q.payment === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
+  </label>
+  <label class="f">Package
+    <select name="product"><option value="">Any</option><% products.forEach((p) => { %><option value="<%= p.id %>" <%= String(q.product) === String(p.id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
+  </label>
+  <div class="form-grid form-grid--2">
+    <label class="f">From <input type="date" name="from" value="<%= q.from || '' %>"></label>
+    <label class="f">To <input type="date" name="to" value="<%= q.to || '' %>"></label>
+  </div>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button><a class="btn" href="/admin/orders">Reset</a></div>
+</form>
+<div class="card card--flat">
+  <div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th>Request</th><th>Business</th><th>Contact</th><th>Package</th><th>ZIP</th><th>Status</th><th>Payment</th><th class="num">Price</th><th>Submitted</th></tr></thead>
+    <tbody>
+      <% if (!orders.length) { %><tr><td colspan="9" class="muted">No orders match these filters.</td></tr><% } %>
+      <% orders.forEach((o) => { %>
+      <tr>
+        <td data-label="Request"><a class="rowlink" href="/admin/orders/<%= o.id %>"><%= o.request_number %></a><% if (o.archived_at) { %> <span class="badge badge--archived">Archived</span><% } %><% if (o.source !== 'website') { %><div class="small muted"><%= o.source %></div><% } %></td>
+        <td data-label="Business"><%= o.business_name %></td>
+        <td data-label="Contact"><%= o.contact_name %><div class="small muted"><%= o.phone || o.email %></div></td>
+        <td data-label="Package"><%= o.package_name %></td>
+        <td data-label="ZIP"><%= o.shipping_zip %></td>
+        <td data-label="Status"><span class="badge badge--<%= o.status %>"><%= c.STATUS_LABELS[o.status] %></span></td>
+        <td data-label="Payment"><span class="badge badge--<%= o.payment_status %>"><%= c.PAYMENT_LABELS[o.payment_status] %></span></td>
+        <td data-label="Price" class="num"><%= money.formatCents(o.selling_price_cents ?? o.quoted_price_cents, { empty: 'Quote' }) %></td>
+        <td data-label="Submitted"><%= fmtDateTime(o.created_at) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  </div>
+</div>
+<% if (pages > 1) { %>
+<nav class="pager" aria-label="Pages">
+  <% if (page > 1) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } else { %><span></span><% } %>
+  <span class="sub">Page <%= page %> of <%= pages %></span>
+  <% if (page < pages) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page + 1 %>">Older →</a><% } else { %><span></span><% } %>
+</nav>
+<% } %>
+<%- include('../_foot') %>

@@ -1,0 +1,39 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Administrators</h1><a class="btn" href="/admin/settings">← Settings</a></div>
+<div class="grid grid--2">
+<section class="card card--flat">
+  <div class="card-pad"><h2>Accounts</h2></div>
+  <table class="t">
+    <thead><tr><th>Email</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% admins.forEach((a) => { %>
+      <tr><td><%= a.email %><div class="small muted"><%= a.name %></div></td><td><%= fmtDateTime(a.last_login_at) %></td><td><%= a.disabled ? 'Disabled' : 'Active' %></td>
+      <td><% if (a.id !== admin.id) { %><form method="post" action="/admin/settings/admins/<%= a.id %>/toggle" class="inline" data-confirm="<%= a.disabled ? 'Re-enable' : 'Disable' %> this administrator?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit"><%= a.disabled ? 'Enable' : 'Disable' %></button></form><% } else { %><span class="small muted">You</span><% } %></td></tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <div class="card-pad">
+  <details class="panel"><summary>Add administrator</summary><div class="panel__body">
+    <form method="post" action="/admin/settings/admins" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Name <input type="text" name="name"></label>
+      <label class="f">Email <input type="email" name="email" required autocomplete="off"></label>
+      <label class="f">Temporary password <span class="hint">(12+ characters)</span><input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+      <div><button class="btn btn--navy" type="submit">Add</button></div>
+    </form>
+  </div></details>
+  </div>
+</section>
+<section class="card">
+  <h2>Change your password</h2>
+  <form method="post" action="/admin/settings/password" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="text" name="username" value="<%= admin.email %>" autocomplete="username" hidden>
+    <label class="f">Current password <input type="password" name="current_password" required autocomplete="current-password"></label>
+    <label class="f">New password <span class="hint">(12+ characters)</span><input type="password" name="new_password" required minlength="12" autocomplete="new-password"></label>
+    <label class="f">Confirm new password <input type="password" name="confirm_password" required minlength="12" autocomplete="new-password"></label>
+    <div><button class="btn btn--primary" type="submit">Change password</button></div>
+  </form>
+</section>
+</div>
+<%- include('../_foot') %>

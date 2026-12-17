@@ -1,0 +1,23 @@
+<%- include('_head') %>
+<div class="login">
+  <div class="card">
+    <img src="/img/logo.svg" alt="Contractor Print Supply" width="1858" height="356">
+    <h1>Create administrator</h1>
+    <% if (!tokenConfigured) { %>
+      <div class="warn-box">Web setup is disabled. Either set the <code>ADMIN_SETUP_TOKEN</code> environment variable to a long random value and reload this page, or run <code>npm run create-admin</code> from a shell with access to the database.</div>
+    <% } else { %>
+      <p class="sub">This page works only once, while no administrator exists. Enter the value of <code>ADMIN_SETUP_TOKEN</code>.</p>
+      <% if (error) { %><div class="a-flash a-flash--error" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/admin/setup">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Setup token <input type="password" name="setup_token" required autocomplete="off"></label>
+        <label class="f">Your name <input type="text" name="name" value="<%= values.name || '' %>" autocomplete="name"></label>
+        <label class="f">Email <input type="email" name="email" required value="<%= values.email || '' %>" autocomplete="username"></label>
+        <label class="f">Password <span class="hint">(12+ characters)</span><input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+        <label class="f">Confirm password <input type="password" name="password_confirm" required minlength="12" autocomplete="new-password"></label>
+        <button class="btn btn--primary" type="submit">Create administrator</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('_foot') %>

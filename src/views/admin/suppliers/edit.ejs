@@ -1,0 +1,35 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= s.id ? s.name : 'New supplier' %></h1><a class="btn" href="/admin/suppliers">← Suppliers</a></div>
+<% if (error) { %><div class="a-flash a-flash--error" role="alert"><%= error %></div><% } %>
+<div class="grid grid--2">
+<form method="post" action="/admin/suppliers<%= s.id ? '/' + s.id : '' %>" class="card form-grid form-grid--2">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="f">Name <input type="text" name="name" required value="<%= s.name %>"></label>
+  <label class="f">Website <input type="text" name="website" value="<%= s.website %>"></label>
+  <label class="f">Contact name <input type="text" name="contact_name" value="<%= s.contact_name %>"></label>
+  <label class="f">Phone <input type="tel" name="phone" value="<%= s.phone %>"></label>
+  <label class="f">Email <input type="email" name="email" value="<%= s.email %>"></label>
+  <label class="f">Account number <input type="text" name="account_number" value="<%= s.account_number %>"></label>
+  <label class="f span-all">Products supplied <textarea name="products_supplied" rows="2"><%= s.products_supplied %></textarea></label>
+  <label class="f span-all">Internal notes <textarea name="notes" rows="5"><%= s.notes %></textarea></label>
+  <label class="check span-all"><input type="checkbox" name="active" value="1" <%= s.active ? 'checked' : '' %>> Active</label>
+  <div><button class="btn btn--primary" type="submit">Save supplier</button></div>
+</form>
+<div>
+  <% if (s.id) { %>
+  <section class="card">
+    <h2>Estimated costs</h2>
+    <% if (!costs.length) { %><p class="muted small">No package cost estimates use this supplier. Set them on each <a href="/admin/products">package</a>.</p><% } else { %>
+    <table class="t"><% costs.forEach((ci) => { %><tr><td><a href="/admin/products/<%= ci.product_id %>#costs"><%= ci.product_name %></a><div class="small muted"><%= ci.label %></div></td><td class="num"><%= money.formatCents(ci.est_cost_cents) %></td></tr><% }) %></table>
+    <% } %>
+  </section>
+  <section class="card">
+    <h2>Recent actual costs</h2>
+    <% if (!recent.length) { %><p class="muted small">No order expenses recorded for this supplier yet.</p><% } else { %>
+    <table class="t"><% recent.forEach((e) => { %><tr><td><a href="/admin/orders/<%= e.oid %>"><%= e.request_number %></a><div class="small muted"><%= c.EXPENSE_LABELS[e.category] %><%= e.description ? ' · ' + e.description : '' %></div></td><td><%= fmtDate(e.incurred_on) %></td><td class="num"><%= money.formatCents(e.amount_cents) %></td></tr><% }) %></table>
+    <% } %>
+  </section>
+  <% } %>
+</div>
+</div>
+<%- include('../_foot') %>

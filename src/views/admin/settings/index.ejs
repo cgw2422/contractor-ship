@@ -1,0 +1,141 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Settings</h1><div class="actions"><a class="btn" href="/admin/settings/notifications">Email log</a><a class="btn" href="/admin/settings/admins">Administrators &amp; password</a></div></div>
+<nav class="card btn-row" aria-label="Settings sections">
+  <a href="#business">Business</a> · <a href="#contact">Public contact</a> · <a href="#notifications">Notifications</a> · <a href="#orders">Orders &amp; goal</a> · <a href="#faq">FAQ</a> · <a href="#email_templates">Email templates</a> · <a href="#sms_templates">Text templates</a> · <a href="#logo">Logo</a> · <a href="#legal">Legal</a> · <a href="#system">System</a> · <a href="/admin/products">Packages &amp; pricing</a>
+</nav>
+<% const form = (section) => `<input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="section" value="${section}">`; %>
+
+<section class="card" id="business">
+  <h2>Business</h2>
+  <form method="post" action="/admin/settings" class="form-grid form-grid--2">
+    <%- form('business') %>
+    <label class="f">Business name <input type="text" name="business_name" value="<%= s.business_name %>"></label>
+    <label class="f">Tagline <input type="text" name="tagline" value="<%= s.tagline %>"></label>
+    <label class="f">Business email <span class="hint">(internal; fallback for notifications)</span><input type="email" name="business_email" value="<%= s.business_email %>"></label>
+    <label class="f">Business phone <span class="hint">(internal)</span><input type="tel" name="business_phone" value="<%= s.business_phone %>"></label>
+    <label class="f">Website URL <span class="hint">(canonical domain, e.g. https://contractorprintsupply.com)</span><input type="url" name="website_url" value="<%= s.website_url %>" placeholder="<%= env.baseUrl || 'https://' %>"></label>
+    <label class="f">Email signature <input type="text" name="email_signature" value="<%= s.email_signature %>"></label>
+    <label class="f span-all">Mailing address <textarea name="mailing_address" rows="3"><%= s.mailing_address %></textarea></label>
+    <label class="check span-all"><input type="checkbox" name="show_mailing_address" value="1" <%= s.show_mailing_address ? 'checked' : '' %>> Show mailing address on the public website footer</label>
+    <div><button class="btn btn--navy" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="card" id="contact">
+  <h2>Public contact &amp; social</h2>
+  <p class="hint">Shown on the website only when filled in. Leave blank to hide. Never use placeholder details.</p>
+  <form method="post" action="/admin/settings" class="form-grid form-grid--2">
+    <%- form('contact') %>
+    <label class="f">Public phone <input type="tel" name="public_phone" value="<%= s.public_phone %>"></label>
+    <label class="f">Public email <input type="email" name="public_email" value="<%= s.public_email %>"></label>
+    <label class="check span-all"><input type="checkbox" name="public_phone_texts" value="1" <%= s.public_phone_texts ? 'checked' : '' %>> This number accepts text messages (shows a “Text us” button)</label>
+    <% ['facebook', 'instagram', 'google', 'linkedin', 'youtube'].forEach((k) => { %>
+      <label class="f"><%= { facebook: 'Facebook', instagram: 'Instagram', google: 'Google Business Profile', linkedin: 'LinkedIn', youtube: 'YouTube' }[k] %> URL <input type="text" name="social_<%= k %>" value="<%= s.social[k] || '' %>"></label>
+    <% }) %>
+    <div class="span-all"><button class="btn btn--navy" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="card" id="notifications">
+  <h2>Notifications</h2>
+  <form method="post" action="/admin/settings" class="form-grid">
+    <%- form('notifications') %>
+    <label class="f">New order request recipients <span class="hint">(one email per line)</span><textarea name="notification_recipients" rows="3"><%= (s.notification_recipients || []).join('\n') %></textarea></label>
+    <div><button class="btn btn--navy" type="submit">Save</button></div>
+  </form>
+  <hr>
+  <p class="small">Email delivery: <strong><%= env.email.configured ? 'configured (' + env.email.provider + ', from ' + env.email.from + ')' : 'not configured' %></strong>. Provider credentials are set with environment variables, not here.</p>
+  <form method="post" action="/admin/settings/test-email" class="btn-row">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="f">Send a test email to <input type="email" name="to" value="<%= admin.email %>"></label>
+    <button class="btn" type="submit">Send test</button>
+  </form>
+</section>
+
+<section class="card" id="orders">
+  <h2>Orders, shipping &amp; profit goal</h2>
+  <form method="post" action="/admin/settings" class="form-grid">
+    <%- form('orders') %>
+    <label class="f" id="goal">Annual gross profit goal <input type="text" inputmode="decimal" name="annual_profit_goal" value="<%= money.centsToInput(s.annual_profit_goal_cents) %>"></label>
+    <label class="f">Shipping information <span class="hint">(shown under the FAQ)</span><textarea name="shipping_info" rows="3"><%= s.shipping_info %></textarea></label>
+    <label class="f">Default payment instructions <span class="hint">(used in payment emails)</span><textarea name="default_payment_instructions" rows="3"><%= s.default_payment_instructions %></textarea></label>
+    <div><button class="btn btn--navy" type="submit">Save</button></div>
+  </form>
+  <p class="hint mb0">Package names, prices, contents and specifications are edited under <a href="/admin/products">Products</a>.</p>
+</section>
+
+<section class="card" id="faq">
+  <h2>FAQ</h2>
+  <form method="post" action="/admin/settings" class="form-grid">
+    <%- form('faq') %>
+    <% const rows = (s.faq || []).concat([{ q: '', a: '' }, { q: '', a: '' }]); rows.forEach((item, i) => { %>
+      <fieldset><legend><%= item.q ? 'Question ' + (i + 1) : 'New question (optional)' %></legend>
+        <label class="f">Question <input type="text" name="faq_q" value="<%= item.q %>"></label>
+        <label class="f">Answer <textarea name="faq_a" rows="2"><%= item.a %></textarea></label>
+      </fieldset>
+    <% }) %>
+    <p class="hint">Clear a question to remove it.</p>
+    <div class="btn-row"><button class="btn btn--navy" type="submit">Save FAQ</button><button class="btn" type="submit" name="reset_faq" value="1" formnovalidate>Restore default FAQ</button></div>
+  </form>
+</section>
+
+<section class="card" id="email_templates">
+  <h2>Customer email templates</h2>
+  <p class="hint">Placeholders: {{first_name}} {{business_name}} {{request_number}} {{package_name}} {{proof_link}} {{payment_link}} {{payment_instructions}} {{order_total_lines}} {{tracking_link}} {{tracking_number}} {{carrier}} {{amount_paid}} {{business_phone}} {{business_email}}</p>
+  <form method="post" action="/admin/settings" class="form-grid">
+    <%- form('email_templates') %>
+    <% Object.entries(s.email_templates).forEach(([k, t]) => { %>
+      <fieldset><legend><%= t.label %></legend>
+        <label class="f">Subject <input type="text" name="et_<%= k %>_subject" value="<%= t.subject %>"></label>
+        <label class="f">Body <textarea name="et_<%= k %>_body" rows="6"><%= t.body %></textarea></label>
+        <button class="btn btn--small" type="submit" name="reset" value="<%= k %>">Reset to default</button>
+      </fieldset>
+    <% }) %>
+    <div><button class="btn btn--navy" type="submit">Save templates</button></div>
+  </form>
+</section>
+
+<section class="card" id="sms_templates">
+  <h2>Prepared text messages</h2>
+  <p class="hint">Copied by you from each order page — never sent automatically. Placeholders: {{first_name}} {{proof_link}} {{payment_link}} {{tracking_link}} {{business_name}} {{request_number}}</p>
+  <form method="post" action="/admin/settings" class="form-grid">
+    <%- form('sms_templates') %>
+    <% Object.entries(s.sms_templates).forEach(([k, t]) => { %>
+      <label class="f"><%= t.label %> <textarea name="sms_<%= k %>" rows="3"><%= t.body %></textarea></label>
+    <% }) %>
+    <div><button class="btn btn--navy" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="card" id="logo">
+  <h2>Logo</h2>
+  <p class="small">The approved vector Contractor Print Supply logo is used by default. You can upload a replacement PNG/JPG/WEBP for the site header if needed.</p>
+  <p><img src="<%= s.site_logo_file_id ? '/site-logo/' + s.site_logo_file_id : '/img/logo.svg' %>" alt="Current logo" height="48" class="logo-preview"></p>
+  <form method="post" action="/admin/settings/logo?_csrf=<%= encodeURIComponent(csrf) %>" enctype="multipart/form-data" class="btn-row">
+    <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp">
+    <button class="btn" type="submit">Upload logo</button>
+    <% if (s.site_logo_file_id) { %><button class="btn" type="submit" name="reset" value="1">Use standard logo</button><% } %>
+  </form>
+</section>
+
+<section class="card" id="legal">
+  <h2>Privacy policy &amp; terms</h2>
+  <div class="warn-box">The <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/terms" target="_blank">Terms &amp; Order Policy</a> are drafts written from how this website works. Review them (ideally with a legal professional) before launch. Edit their text in <code>src/views/public/privacy.ejs</code> and <code>terms.ejs</code>.</div>
+  <form method="post" action="/admin/settings"><%- form('legal') %>
+    <label class="check"><input type="checkbox" name="legal_reviewed" value="1" <%= s.legal_reviewed ? 'checked' : '' %>> I have reviewed the privacy policy and terms</label>
+    <button class="btn btn--small mt" type="submit">Save</button>
+  </form>
+</section>
+
+<section class="card" id="system">
+  <h2>System (environment variables)</h2>
+  <dl class="kv">
+    <dt>BASE_URL</dt><dd><%= env.baseUrl || 'not set' %></dd>
+    <dt>Email</dt><dd><%= env.email.provider %><%= env.email.configured ? '' : ' — set EMAIL_FROM and SMTP_* / RESEND_API_KEY / POSTMARK_SERVER_TOKEN' %></dd>
+    <dt>File storage</dt><dd><%= env.storage %></dd>
+    <dt>Upload limit</dt><dd><%= env.uploadMaxMb %> MB per file</dd>
+    <dt>Stripe</dt><dd><%= env.stripe.configured ? 'enabled' : 'not configured (optional)' %><%= env.stripe.configured && !env.stripe.webhook ? ' — STRIPE_WEBHOOK_SECRET missing, payments will not auto-record' : '' %></dd>
+  </dl>
+  <p class="hint mb0">Secrets are never shown here. Change them in your hosting provider's environment variables.</p>
+</section>
+<%- include('../_foot') %>

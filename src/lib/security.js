@@ -106,7 +106,8 @@ function csrfToken(req) {
 }
 
 function verifyCsrf(req) {
-  const sent = (req.body && req.body._csrf) || req.get('x-csrf-token') || '';
+  // Multipart forms carry the token in the query string (body is parsed later by multer).
+  const sent = (req.body && req.body._csrf) || req.get('x-csrf-token') || (req.query && req.query._csrf) || '';
   const expected = req.session && req.session.csrf;
   return Boolean(expected) && safeEqual(sent, expected);
 }

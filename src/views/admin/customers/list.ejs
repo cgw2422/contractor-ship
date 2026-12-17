@@ -1,0 +1,34 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Customers <span class="sub">(<%= total %>)</span></h1><a class="btn btn--primary" href="/admin/orders/new">+ Manual order</a></div>
+<form method="get" class="card filters" action="/admin/customers">
+  <label class="f">Search <input type="search" name="q" value="<%= q.q || '' %>" placeholder="Business, name, phone, email"></label>
+  <label class="f">Show
+    <select name="filter">
+      <option value="">All active customers</option>
+      <option value="review" <%= q.filter === 'review' ? 'selected' : '' %>>Needs review (possible duplicates)</option>
+      <option value="repeat" <%= q.filter === 'repeat' ? 'selected' : '' %>>Repeat customers</option>
+      <option value="archived" <%= q.filter === 'archived' ? 'selected' : '' %>>Archived</option>
+    </select>
+  </label>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button><a class="btn" href="/admin/customers">Reset</a></div>
+</form>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Business</th><th>Contact</th><th>Phone</th><th>Email</th><th class="num">Orders</th><th class="num">Collected</th><th>Last order</th></tr></thead>
+  <tbody>
+  <% if (!customers.length) { %><tr><td colspan="7" class="muted">No customers found. Customers are created automatically from orders.</td></tr><% } %>
+  <% customers.forEach((cu) => { %>
+    <tr>
+      <td data-label="Business"><a class="rowlink" href="/admin/customers/<%= cu.id %>"><%= cu.business_name %></a><% if (cu.needs_review) { %> <span class="badge badge--warn">Review</span><% } %></td>
+      <td data-label="Contact"><%= cu.contact_name %></td>
+      <td data-label="Phone"><%= cu.phone %></td>
+      <td data-label="Email"><%= cu.email %></td>
+      <td data-label="Orders" class="num"><%= cu.order_count %></td>
+      <td data-label="Collected" class="num"><%= money.formatCents(cu.collected) %></td>
+      <td data-label="Last order"><%= fmtDate(cu.last_order_at) %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<% if (pages > 1) { %><nav class="pager"><% if (page > 1) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page - 1 %>">← Previous</a><% } else { %><span></span><% } %><span class="sub">Page <%= page %> of <%= pages %></span><% if (page < pages) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page + 1 %>">Next →</a><% } else { %><span></span><% } %></nav><% } %>
+<%- include('../_foot') %>

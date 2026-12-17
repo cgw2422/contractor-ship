@@ -1,0 +1,38 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>New manual order</h1><a class="btn" href="/admin/orders">Cancel</a></div>
+<% if (error) { %><div class="a-flash a-flash--error" role="alert"><%= error %></div><% } %>
+<form method="post" action="/admin/orders" class="card">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (values.customer_id) { %><input type="hidden" name="customer_id" value="<%= values.customer_id %>"><p class="note-box">Linked to existing customer #<%= values.customer_id %>.</p><% } %>
+  <div class="form-grid form-grid--2">
+    <label class="f">Package
+      <select name="product_id" required>
+        <% products.forEach((p) => { %><option value="<%= p.id %>" <%= String(values.product_id) === String(p.id) ? 'selected' : '' %>><%= p.name %><%= p.price_cents !== null ? ' — ' + money.formatCents(p.price_cents, { trim: true }) : '' %><%= p.active ? '' : ' (inactive)' %></option><% }) %>
+      </select>
+    </label>
+    <label class="f">Quoted price <span class="hint">(blank = package price)</span><input type="text" inputmode="decimal" name="quoted_price" value="<%= values.quoted_price || '' %>" placeholder="e.g. 249.00"></label>
+    <label class="f">Business name <input type="text" name="business_name" required value="<%= values.business_name || '' %>"></label>
+    <label class="f">Contact name <input type="text" name="contact_name" value="<%= values.contact_name || '' %>"></label>
+    <label class="f">Phone <input type="tel" name="phone" value="<%= values.phone || '' %>"></label>
+    <label class="f">Email <input type="email" name="email" value="<%= values.email || '' %>"></label>
+    <label class="f">Website / Facebook <input type="text" name="website" value="<%= values.website || '' %>"></label>
+    <label class="f">Shipping ZIP <input type="text" inputmode="numeric" name="shipping_zip" value="<%= values.shipping_zip || '' %>"></label>
+  </div>
+  <details class="panel"><summary>Full shipping address (optional)</summary><div class="panel__body form-grid form-grid--2">
+    <label class="f">Ship to (name/company) <input type="text" name="ship_recipient" value="<%= values.ship_recipient || '' %>"></label>
+    <label class="f">Address line 1 <input type="text" name="ship_line1" value="<%= values.ship_line1 || '' %>"></label>
+    <label class="f">Address line 2 <input type="text" name="ship_line2" value="<%= values.ship_line2 || '' %>"></label>
+    <label class="f">City <input type="text" name="ship_city" value="<%= values.ship_city || '' %>"></label>
+    <label class="f">State <input type="text" name="ship_state" maxlength="2" value="<%= values.ship_state || '' %>"></label>
+  </div></details>
+  <div class="form-grid">
+    <label class="f">What they need (custom requests) <textarea name="custom_request"><%= values.custom_request || '' %></textarea></label>
+    <label class="f">Customer notes <textarea name="customer_notes"><%= values.customer_notes || '' %></textarea></label>
+    <label class="f">Internal note <textarea name="note"><%= values.note || '' %></textarea></label>
+    <label class="f">Starting status
+      <select name="status"><% c.ORDER_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= (values.status || 'new') === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
+    </label>
+  </div>
+  <p class="mt"><button class="btn btn--primary" type="submit">Create order</button></p>
+</form>
+<%- include('../_foot') %>

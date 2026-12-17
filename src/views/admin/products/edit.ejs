@@ -1,0 +1,55 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= product.id ? product.name || 'Package' : 'New package' %></h1><a class="btn" href="/admin/products">← Products</a></div>
+<% if (error) { %><div class="a-flash a-flash--error" role="alert"><%= error %></div><% } %>
+<div class="grid grid--order">
+<form method="post" action="/admin/products<%= product.id ? '/' + product.id : '' %>" class="card form-grid form-grid--2">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2 class="span-all">Public details</h2>
+  <label class="f">Name <input type="text" name="name" required value="<%= product.name %>"></label>
+  <label class="f">URL slug <span class="hint">(for ?package= links)</span><input type="text" name="slug" value="<%= product.slug %>" pattern="[a-z0-9-]*"></label>
+  <label class="f">Price <span class="hint">(USD)</span><input type="text" inputmode="decimal" name="price" value="<%= money.centsToInput(product.price_cents) %>"></label>
+  <label class="f">Sort order <input type="number" name="sort_order" value="<%= product.sort_order %>"></label>
+  <label class="f span-all">Short line on order form <input type="text" name="summary" value="<%= product.summary %>" maxlength="200"></label>
+  <label class="f span-all">Description <textarea name="description" rows="2"><%= product.description %></textarea></label>
+  <label class="f span-all">What's included <span class="hint">(one line each; shown under “What's included”)</span><textarea name="includes" rows="9"><%= includesText %></textarea></label>
+  <label class="f span-all">Production items <span class="hint">(one per line: quantity | item | specs — copied to each new order)</span><textarea name="items" rows="5" class="mono"><%= itemsText %></textarea></label>
+  <label class="check"><input type="checkbox" name="active" value="1" <%= product.active ? 'checked' : '' %>> Show on order form</label>
+  <label class="check"><input type="checkbox" name="is_quote" value="1" <%= product.is_quote ? 'checked' : '' %>> Custom quote option (no fixed price; requires a description from the customer)</label>
+  <div class="span-all"><button class="btn btn--primary" type="submit">Save package</button></div>
+</form>
+<% if (product.id) { %>
+<section class="card" id="costs">
+  <h2>Internal cost estimates</h2>
+  <p class="hint">Internal only — never shown publicly. Used as the estimated supplier cost on new orders until actual costs are recorded.</p>
+  <table class="t">
+    <% costs.forEach((ci) => { %>
+      <tr><td><%= ci.label %><div class="small muted"><%= ci.supplier_name || 'No supplier' %></div></td><td class="num"><%= money.formatCents(ci.est_cost_cents) %></td></tr>
+    <% }) %>
+    <tr><td><strong>Total estimated supplier cost</strong></td><td class="num"><strong><%= money.formatCents(money.sum(costs.map((x) => x.est_cost_cents))) %></strong></td></tr>
+    <% if (!product.is_quote && product.price_cents !== null) { const est = money.sum(costs.map((x) => x.est_cost_cents)); %>
+    <tr><td>Estimated gross profit</td><td class="num"><%= money.formatCents(product.price_cents - est) %> (<%= money.percent(product.price_cents - est, product.price_cents) %>%)</td></tr>
+    <% } %>
+  </table>
+  <% costs.forEach((ci) => { %>
+  <details class="panel"><summary>Edit: <%= ci.label %></summary><div class="panel__body">
+    <form method="post" action="/admin/products/<%= product.id %>/costs" class="form-grid"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="cost_id" value="<%= ci.id %>">
+      <label class="f">Label <input type="text" name="label" value="<%= ci.label %>" required></label>
+      <label class="f">Estimated cost <input type="text" inputmode="decimal" name="est_cost" value="<%= money.centsToInput(ci.est_cost_cents) %>" required></label>
+      <label class="f">Supplier <select name="supplier_id"><option value="">—</option><% suppliers.forEach((s) => { %><option value="<%= s.id %>" <%= s.id === ci.supplier_id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></label>
+      <button class="btn btn--small" type="submit">Save</button>
+    </form>
+    <form method="post" action="/admin/products/<%= product.id %>/costs/<%= ci.id %>/delete" data-confirm="Remove this cost line?" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" type="submit">Remove</button></form>
+  </div></details>
+  <% }) %>
+  <details class="panel"><summary>Add cost line</summary><div class="panel__body">
+    <form method="post" action="/admin/products/<%= product.id %>/costs" class="form-grid"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Label <input type="text" name="label" required placeholder="e.g. Yard signs and stakes"></label>
+      <label class="f">Estimated cost <input type="text" inputmode="decimal" name="est_cost" required></label>
+      <label class="f">Supplier <select name="supplier_id"><option value="">—</option><% suppliers.forEach((s) => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></label>
+      <button class="btn btn--small" type="submit">Add</button>
+    </form>
+  </div></details>
+</section>
+<% } %>
+</div>
+<%- include('../_foot') %>

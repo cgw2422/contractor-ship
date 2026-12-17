@@ -1,0 +1,18 @@
+<%- include('_head') %>
+<div class="login">
+  <div class="card">
+    <img src="/img/logo.svg" alt="Contractor Print Supply" width="1858" height="356">
+    <h1>Admin sign in</h1>
+    <% if (error) { %><div class="a-flash a-flash--error" role="alert"><%= error %></div><% } %>
+    <% if (typeof needsSetup !== 'undefined' && needsSetup) { %>
+      <div class="warn-box">No administrator exists yet. Create one with <code>npm run create-admin</code> or the <a href="/admin/setup">one-time setup page</a> (requires <code>ADMIN_SETUP_TOKEN</code>).</div>
+    <% } %>
+    <form method="post" action="/admin/login">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Email <input type="email" name="email" autocomplete="username" required value="<%= email %>" autofocus></label>
+      <label class="f">Password <input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn--primary" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+<%- include('_foot') %>

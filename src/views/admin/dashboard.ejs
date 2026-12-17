@@ -1,0 +1,67 @@
+<%- include('_head') %>
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <div class="actions"><a class="btn btn--primary" href="/admin/orders/new">+ Manual order</a><a class="btn" href="/admin/orders?status=new">New requests</a></div>
+</div>
+<% const pending = checklist.filter((c) => !c.done); if (pending.length) { %>
+<div class="warn-box">
+  <strong>Launch checklist</strong>
+  <ul class="mb0">
+    <% pending.forEach((c) => { %><li><% if (c.href) { %><a href="<%= c.href %>"><%= c.label %></a><% } else { %><%= c.label %><% } %></li><% }) %>
+  </ul>
+</div>
+<% } %>
+<% if (d.needsReview) { %><div class="note-box"><a href="/admin/customers?filter=review"><%= d.needsReview %> customer record<%= d.needsReview === 1 ? '' : 's' %> need<%= d.needsReview === 1 ? 's' : '' %> review</a> (possible duplicates or conflicting details).</div><% } %>
+<% if (d.failedEmails) { %><div class="warn-box"><a href="/admin/settings/notifications"><%= d.failedEmails %> email notification<%= d.failedEmails === 1 ? '' : 's' %> failed</a> in the last 14 days.</div><% } %>
+
+<h2>Orders</h2>
+<div class="stats stats--7">
+  <a class="stat stat--accent" href="/admin/orders?status=new"><div class="stat__label">New requests</div><div class="stat__value"><%= d.counts.new %></div></a>
+  <a class="stat" href="/admin/orders?status=active"><div class="stat__label">Active orders</div><div class="stat__value"><%= d.counts.active %></div></a>
+  <a class="stat" href="/admin/orders?status=proof_sent"><div class="stat__label">Awaiting approval</div><div class="stat__value"><%= d.counts.awaiting_approval %></div><% if (d.counts.revision_requested) { %><div class="stat__note"><%= d.counts.revision_requested %> revision requested</div><% } %></a>
+  <a class="stat" href="/admin/orders?status=awaiting_payment"><div class="stat__label">Awaiting payment</div><div class="stat__value"><%= d.counts.awaiting_payment %></div></a>
+  <a class="stat" href="/admin/orders?status=in_production"><div class="stat__label">In production</div><div class="stat__value"><%= d.counts.in_production %></div></a>
+  <a class="stat" href="/admin/orders?status=shipped"><div class="stat__label">Shipped</div><div class="stat__value"><%= d.counts.shipped %></div></a>
+  <a class="stat" href="/admin/orders?status=completed"><div class="stat__label">Completed</div><div class="stat__value"><%= d.counts.completed %></div></a>
+</div>
+
+<div class="card">
+  <h2>Money</h2>
+  <%- include('_period') %>
+  <div class="stats">
+    <div class="stat"><div class="stat__label">Quoted revenue</div><div class="stat__value"><%= money.formatCents(d.quotedRevenue) %></div><div class="stat__note"><%= d.requests %> non-cancelled order<%= d.requests === 1 ? '' : 's' %> created</div></div>
+    <div class="stat"><div class="stat__label">Collected revenue</div><div class="stat__value"><%= money.formatCents(d.collected) %></div><div class="stat__note">Payments received, net of refunds (incl. tax)</div></div>
+    <div class="stat"><div class="stat__label">Estimated gross profit</div><div class="stat__value"><%= money.formatCents(d.estimatedGrossProfit) %></div><div class="stat__note">On orders created in period</div></div>
+    <div class="stat stat--accent"><div class="stat__label">Realized gross profit</div><div class="stat__value"><%= money.formatCents(d.realizedGrossProfit) %></div><div class="stat__note">Paid orders · <a href="/admin/reports?period=<%= period.key %>&from=<%= period.from %>&to=<%= period.to %>">details</a></div></div>
+  </div>
+  <div class="goal">
+    <strong><%= goal.year %> gross profit goal:</strong> <%= money.formatCents(goal.achieved) %> of <%= money.formatCents(goal.goal, { trim: true }) %> (<%= goal.pct %>%)
+    <progress max="100" value="<%= goal.pct %>" aria-label="Progress toward annual gross profit goal"><%= goal.pct %>%</progress>
+    <p class="sub mb0"><%= money.formatCents(goal.remaining) %> remaining · <%= goal.workingDaysRemaining %> working days left · need <strong><%= money.formatCents(goal.requiredPerDay) %></strong> gross profit per working day.</p>
+  </div>
+  <p class="hint mb0">Gross profit = net sales before tax minus supplier, shipping, design, payment-processing and other direct order costs. It is not net business profit, which also subtracts overhead and operating expenses.</p>
+</div>
+
+<div class="card card--flat">
+  <div class="card-pad"><h2>Open orders</h2></div>
+  <div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th>Request</th><th>Business</th><th>Package</th><th>Status</th><th>Payment</th><th class="num">Price</th><th>Submitted</th></tr></thead>
+    <tbody>
+    <% if (!recent.length) { %><tr><td colspan="7" class="muted">No open orders yet. New website requests appear here.</td></tr><% } %>
+    <% recent.forEach((o) => { %>
+      <tr>
+        <td data-label="Request"><a class="rowlink" href="/admin/orders/<%= o.id %>"><%= o.request_number %></a></td>
+        <td data-label="Business"><%= o.business_name %><div class="small muted"><%= o.contact_name %></div></td>
+        <td data-label="Package"><%= o.package_snapshot.name %></td>
+        <td data-label="Status"><span class="badge badge--<%= o.status %>"><%= c.STATUS_LABELS[o.status] %></span></td>
+        <td data-label="Payment"><span class="badge badge--<%= o.payment_status %>"><%= c.PAYMENT_LABELS[o.payment_status] %></span></td>
+        <td data-label="Price" class="num"><%= money.formatCents(o.selling_price_cents ?? o.quoted_price_cents, { empty: 'Quote' }) %></td>
+        <td data-label="Submitted"><%= fmtDateTime(o.created_at) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</div>
+<%- include('_foot') %>

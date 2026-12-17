@@ -1,0 +1,107 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <div><h1><%= cust.business_name %></h1><p class="sub mb0">Customer #<%= cust.id %> · since <%= fmtDate(cust.created_at) %><% if (cust.archived_at) { %> · <span class="badge badge--archived">Archived</span><% } %></p></div>
+  <div class="actions"><a class="btn btn--primary" href="/admin/orders/new?customer=<%= cust.id %>">+ New order</a><a class="btn" href="/admin/customers">← Customers</a></div>
+</div>
+<% if (cust.needs_review) { %>
+<div class="warn-box">
+  <strong>Needs review:</strong> <span class="pre"><%= cust.review_reason || 'Possible duplicate record.' %></span>
+  <form method="post" action="/admin/customers/<%= cust.id %>/review" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Mark reviewed (keep as is)</button></form>
+</div>
+<% } %>
+<div class="stats">
+  <div class="stat"><div class="stat__label">Orders</div><div class="stat__value"><%= orders.length %></div></div>
+  <div class="stat"><div class="stat__label">Collected revenue</div><div class="stat__value"><%= money.formatCents(stats.collected) %></div></div>
+  <div class="stat"><div class="stat__label">Last order</div><div class="stat__value"><%= fmtDate(stats.last_order_at) %></div></div>
+  <div class="stat"><div class="stat__label">Repeat customer</div><div class="stat__value"><%= orders.filter((o) => o.status !== 'cancelled').length > 1 ? 'Yes' : 'No' %></div></div>
+</div>
+<div class="grid grid--2">
+  <div>
+    <section class="card">
+      <h2>Details</h2>
+      <form method="post" action="/admin/customers/<%= cust.id %>" class="form-grid form-grid--2">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Business name <input type="text" name="business_name" required value="<%= cust.business_name %>"></label>
+        <label class="f">Contact name <input type="text" name="contact_name" value="<%= cust.contact_name %>"></label>
+        <label class="f">Phone <input type="tel" name="phone" value="<%= cust.phone %>"></label>
+        <label class="f">Email <input type="email" name="email" value="<%= cust.email %>"></label>
+        <label class="f span-all">Website / Facebook <input type="text" name="website" value="<%= cust.website %>"></label>
+        <label class="f span-all">Internal notes <textarea name="notes" rows="5"><%= cust.notes %></textarea></label>
+        <% if (cust.needs_review) { %><label class="check span-all"><input type="checkbox" name="clear_review" value="1"> Clear “needs review” flag</label><% } %>
+        <div><button class="btn btn--navy" type="submit">Save customer</button></div>
+      </form>
+      <% const phoneDigits = (cust.phone || '').replace(/\D/g, '').slice(-10); %>
+      <div class="btn-row mt">
+        <% if (phoneDigits.length === 10) { %><a class="btn btn--small" href="tel:+1<%= phoneDigits %>">Call</a><a class="btn btn--small" href="sms:+1<%= phoneDigits %>">Text</a><button class="btn btn--small" type="button" data-copy="<%= cust.phone %>">Copy phone</button><% } %>
+        <% if (cust.email) { %><a class="btn btn--small" href="mailto:<%= cust.email %>">Email</a><% } %>
+        <% if (cust.website) { %><a class="btn btn--small" href="<%= cust.website %>" target="_blank" rel="noopener noreferrer">Website</a><% } %>
+      </div>
+    </section>
+    <section class="card" id="addresses">
+      <h2>Shipping addresses</h2>
+      <% if (!addresses.length) { %><p class="muted small">No saved addresses. Addresses entered on orders are saved here.</p><% } %>
+      <% addresses.forEach((a) => { %>
+        <details class="panel"><summary><%= a.label ? a.label + ' — ' : '' %><%= a.line1 %>, <%= a.city %>, <%= a.state %> <%= a.zip %></summary><div class="panel__body">
+          <form method="post" action="/admin/customers/<%= cust.id %>/addresses" class="form-grid form-grid--2">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="address_id" value="<%= a.id %>">
+            <label class="f">Label <input type="text" name="label" value="<%= a.label %>"></label>
+            <label class="f">Recipient <input type="text" name="recipient" value="<%= a.recipient %>"></label>
+            <label class="f">Line 1 <input type="text" name="line1" value="<%= a.line1 %>" required></label>
+            <label class="f">Line 2 <input type="text" name="line2" value="<%= a.line2 %>"></label>
+            <label class="f">City <input type="text" name="city" value="<%= a.city %>" required></label>
+            <div class="form-grid form-grid--2"><label class="f">State <input type="text" name="state" maxlength="2" value="<%= a.state %>" required></label><label class="f">ZIP <input type="text" name="zip" value="<%= a.zip %>" required></label></div>
+            <div class="btn-row"><button class="btn btn--small" type="submit">Save</button></div>
+          </form>
+          <form method="post" action="/admin/customers/<%= cust.id %>/addresses/<%= a.id %>/delete" data-confirm="Remove this address?" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" type="submit">Remove address</button></form>
+        </div></details>
+      <% }) %>
+      <details class="panel"><summary>Add address</summary><div class="panel__body">
+        <form method="post" action="/admin/customers/<%= cust.id %>/addresses" class="form-grid form-grid--2">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label class="f">Label <input type="text" name="label" placeholder="Shop, Home, Yard"></label>
+          <label class="f">Recipient <input type="text" name="recipient"></label>
+          <label class="f">Line 1 <input type="text" name="line1" required></label>
+          <label class="f">Line 2 <input type="text" name="line2"></label>
+          <label class="f">City <input type="text" name="city" required></label>
+          <div class="form-grid form-grid--2"><label class="f">State <input type="text" name="state" maxlength="2" required></label><label class="f">ZIP <input type="text" name="zip" required></label></div>
+          <div><button class="btn btn--small" type="submit">Add address</button></div>
+        </form>
+      </div></details>
+    </section>
+  </div>
+  <div>
+    <section class="card card--flat">
+      <div class="card-pad"><h2>Orders</h2></div>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th>Request</th><th>Package</th><th>Status</th><th class="num">Price</th><th>Date</th></tr></thead>
+        <tbody>
+          <% if (!orders.length) { %><tr><td colspan="5" class="muted">No orders.</td></tr><% } %>
+          <% orders.forEach((o) => { %><tr><td><a class="rowlink" href="/admin/orders/<%= o.id %>"><%= o.request_number %></a></td><td><%= o.package_snapshot.name %></td><td><span class="badge badge--<%= o.status %>"><%= c.STATUS_LABELS[o.status] %></span></td><td class="num"><%= money.formatCents(o.selling_price_cents ?? o.quoted_price_cents, { empty: 'Quote' }) %></td><td><%= fmtDate(o.created_at) %></td></tr><% }) %>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Logos &amp; files</h2>
+      <% if (!files.length) { %><p class="muted small">No logos uploaded.</p><% } else { %>
+      <div class="thumbs"><% files.forEach((fl) => { %><div class="thumb"><% if (['png','jpg','webp','svg'].includes(fl.ext)) { %><img src="/admin/files/<%= fl.id %>?inline=1" alt="<%= fl.original_name %>" loading="lazy"><% } else { %><div class="ph"><%= fl.ext.toUpperCase() %></div><% } %><div><%= fl.original_name %></div><a href="/admin/files/<%= fl.id %>">Download</a></div><% }) %></div>
+      <% } %>
+    </section>
+    <section class="card">
+      <h2>Possible duplicates</h2>
+      <% if (!dupes.length) { %><p class="muted small">No similar customer records found.</p><% } else { %>
+        <p class="small">Merging moves this customer's orders, addresses and files into the record you choose. This record is kept (archived) for history.</p>
+        <% dupes.forEach((d) => { %>
+          <div class="msg-box">
+            <a href="/admin/customers/<%= d.id %>"><strong>#<%= d.id %> <%= d.business_name %></strong></a><div class="small muted"><%= [d.contact_name, d.phone, d.email].filter(Boolean).join(' · ') %></div>
+            <form method="post" action="/admin/customers/<%= cust.id %>/merge" data-confirm="Merge #<%= cust.id %> into #<%= d.id %>? This moves all orders to #<%= d.id %>." class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="target_id" value="<%= d.id %>"><button class="btn btn--small" type="submit">Merge this record into #<%= d.id %></button></form>
+          </div>
+        <% }) %>
+      <% } %>
+      <details class="panel"><summary>Merge into another customer ID</summary><div class="panel__body">
+        <form method="post" action="/admin/customers/<%= cust.id %>/merge" data-confirm="Merge this customer into the selected record?" class="btn-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><label class="f">Target customer ID <input type="number" name="target_id" min="1" required></label><button class="btn btn--small" type="submit">Merge</button></form>
+      </div></details>
+      <form method="post" action="/admin/customers/<%= cust.id %>/archive" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= cust.archived_at ? '0' : '1' %>"><button class="btn btn--small" type="submit"><%= cust.archived_at ? 'Restore customer' : 'Archive customer' %></button></form>
+    </section>
+  </div>
+</div>
+<%- include('../_foot') %>

@@ -1,0 +1,398 @@
+<%- include('../_head') %>
+<%
+const snap = order.package_snapshot;
+const f = (cents, o) => money.formatCents(cents, o);
+const smsHref = (body) => phoneDigits.length === 10 ? `sms:+1${phoneDigits}?&body=${encodeURIComponent(body)}` : '';
+const csrfQ = encodeURIComponent(csrf);
+const fileUrl = (fl) => `/admin/files/${fl.id}`;
+%>
+<div class="page-head">
+  <div>
+    <h1><%= order.request_number %> <span class="badge badge--<%= order.status %>"><%= c.STATUS_LABELS[order.status] %></span> <span class="badge badge--<%= order.payment_status %>"><%= c.PAYMENT_LABELS[order.payment_status] %></span><% if (order.archived_at) { %> <span class="badge badge--archived">Archived</span><% } %></h1>
+    <p class="sub mb0"><strong><%= order.business_name %></strong> · <%= snap.name %> · submitted <%= fmtDateTime(order.created_at) %> via <%= order.source %></p>
+  </div>
+  <div class="actions"><a class="btn" href="/admin/orders">← All orders</a></div>
+</div>
+
+<div class="mobile-quick btn-row">
+  <% if (phoneDigits.length === 10) { %><a class="btn" href="tel:+1<%= phoneDigits %>">Call</a><a class="btn" href="sms:+1<%= phoneDigits %>">Text</a><% } %>
+  <a class="btn" href="#messages">Messages</a>
+  <% if (proofUrl) { %><button class="btn" type="button" data-copy="<%= proofUrl %>">Copy proof link</button><% } %>
+</div>
+<div class="grid grid--order">
+<!-- ===================== MAIN COLUMN ===================== -->
+<div>
+  <section class="card" id="status">
+    <h2>Status</h2>
+    <div class="form-grid form-grid--2">
+      <form method="post" action="/admin/orders/<%= order.id %>/status">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Order status
+          <select name="status"><% c.ORDER_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= order.status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
+        </label>
+        <label class="f">Note <span class="hint">(optional, saved in history)</span><input type="text" name="note" maxlength="500"></label>
+        <p class="mt mb0"><button class="btn btn--navy" type="submit">Update status</button></p>
+      </form>
+      <form method="post" action="/admin/orders/<%= order.id %>/payment-status">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Payment status
+          <select name="payment_status"><% c.PAYMENT_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= order.payment_status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
+        </label>
+        <label class="f">Note <span class="hint">(optional)</span><input type="text" name="note" maxlength="300"></label>
+        <p class="mt mb0"><button class="btn" type="submit">Set payment status</button></p>
+        <p class="hint mb0">Recording a payment below updates this automatically.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" id="request">
+    <h2>Request</h2>
+    <dl class="kv">
+      <dt>Package</dt><dd><strong><%= snap.name %></strong><% if (snap.price_cents !== null && snap.price_cents !== undefined) { %> — <%= f(snap.price_cents) %> at time of request<% } else { %> (custom quote)<% } %></dd>
+      <% if (order.custom_request) { %><dt>What they need</dt><dd class="pre"><%= order.custom_request %></dd><% } %>
+      <dt>Customer notes</dt><dd class="pre"><%= order.customer_notes || '—' %></dd>
+      <dt>Submitted</dt><dd><%= fmtDateTime(order.created_at) %><% if (order.duplicated_from_id) { %> · <a href="/admin/orders/<%= order.duplicated_from_id %>">copied from earlier order</a><% } %></dd>
+    </dl>
+    <% if (snap.includes && snap.includes.length) { %>
+    <details class="panel"><summary>Package contents &amp; specifications (as requested)</summary><div class="panel__body">
+      <ul class="mt0"><% snap.includes.forEach((l) => { %><li><%= l %></li><% }) %></ul>
+      <p class="hint mb0">Captured <%= fmtDateTime(snap.captured_at || order.created_at) %>. Later product edits do not change this order.</p>
+    </div></details>
+    <% } %>
+  </section>
+
+  <section class="card" id="contact">
+    <h2>Edit details</h2>
+    <form method="post" action="/admin/orders/<%= order.id %>/contact" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Business name <input type="text" name="business_name" required value="<%= order.business_name %>"></label>
+      <label class="f">Contact name <input type="text" name="contact_name" value="<%= order.contact_name %>"></label>
+      <label class="f">Phone <input type="tel" name="phone" value="<%= order.phone %>"></label>
+      <label class="f">Email <input type="email" name="email" value="<%= order.email %>"></label>
+      <label class="f">Website <input type="text" name="website" value="<%= order.website %>"></label>
+      <fieldset><legend>Shipping address</legend>
+        <div class="form-grid">
+          <label class="f">Ship to (name/company) <input type="text" name="ship_recipient" value="<%= order.ship_recipient %>"></label>
+          <label class="f">Address line 1 <input type="text" name="ship_line1" value="<%= order.ship_line1 %>" autocomplete="off"></label>
+          <label class="f">Address line 2 <input type="text" name="ship_line2" value="<%= order.ship_line2 %>"></label>
+          <div class="form-grid form-grid--3">
+            <label class="f">City <input type="text" name="ship_city" value="<%= order.ship_city %>"></label>
+            <label class="f">State <input type="text" name="ship_state" maxlength="2" value="<%= order.ship_state %>"></label>
+            <label class="f">ZIP <input type="text" inputmode="numeric" name="shipping_zip" value="<%= order.shipping_zip %>"></label>
+          </div>
+        </div>
+      </fieldset>
+      <% if (customer) { %>
+        <label class="check"><input type="checkbox" name="save_address" value="1" checked> Save address to customer's address book</label>
+        <label class="check"><input type="checkbox" name="update_customer" value="1"> Also update the customer record's contact details</label>
+      <% } %>
+      <div><button class="btn btn--navy" type="submit">Save details</button></div>
+    </form>
+    <% if (addresses.length) { %>
+      <details class="panel"><summary>Use a saved address (<%= addresses.length %>)</summary><div class="panel__body">
+        <% addresses.forEach((a) => { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/use-address" class="msg-box"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="address_id" value="<%= a.id %>">
+            <div class="small pre"><%= [a.recipient, a.line1, a.line2, `${a.city}, ${a.state} ${a.zip}`].filter((x) => x && x.trim()).join('\n') %></div>
+            <button class="btn btn--small mt" type="submit">Use this address</button></form>
+        <% }) %>
+      </div></details>
+    <% } %>
+    <details class="panel"><summary>Change linked customer</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/customer" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Link to customer ID <input type="number" name="customer_id" min="1"></label>
+        <div class="btn-row"><button class="btn btn--small" type="submit" name="mode" value="id">Link to ID</button>
+        <button class="btn btn--small" type="submit" name="mode" value="new">Create separate customer</button></div>
+      </form>
+    </div></details>
+  </section>
+
+  <section class="card" id="items">
+    <h2>Items to produce</h2>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th class="num">Qty</th><th>Item</th><th>Specs</th><th></th></tr></thead>
+      <tbody>
+      <% if (!items.length) { %><tr><td colspan="4" class="muted">No line items yet — add what you'll produce.</td></tr><% } %>
+      <% items.forEach((it) => { %>
+        <tr><td class="num"><%= it.quantity.toLocaleString('en-US') %></td><td><%= it.name %></td><td class="small"><%= it.specs %></td>
+          <td class="right"><form method="post" action="/admin/orders/<%= order.id %>/items/<%= it.id %>/delete" class="inline" data-confirm="Remove this item?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" type="submit">Remove</button></form></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <details class="panel"><summary>Add item</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/items" class="form-grid form-grid--3">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Quantity <input type="number" name="quantity" min="0" value="1" required></label>
+        <label class="f">Item <input type="text" name="name" required placeholder="e.g. Vinyl banner"></label>
+        <label class="f">Specs <input type="text" name="specs" placeholder="e.g. 3 × 6 ft, 13oz, grommets"></label>
+        <div><button class="btn" type="submit">Add item</button></div>
+      </form>
+    </div></details>
+  </section>
+
+  <section class="card" id="files">
+    <h2>Logos &amp; artwork</h2>
+    <% if (!orderFiles.length) { %><p class="muted">No files uploaded. The customer may not have a logo.</p><% } else { %>
+    <div class="thumbs">
+      <% orderFiles.forEach((fl) => { %>
+      <div class="thumb">
+        <% if (['png', 'jpg', 'webp', 'svg'].includes(fl.ext)) { %><a href="<%= fileUrl(fl) %>?inline=1" target="_blank" rel="noopener"><img src="<%= fileUrl(fl) %>?inline=1" alt="<%= fl.original_name %>" loading="lazy"></a><% } else { %><div class="ph"><%= fl.ext.toUpperCase() %></div><% } %>
+        <div><%= fl.original_name %></div>
+        <div class="muted"><%= Math.max(1, Math.round(fl.size_bytes / 1024)) %> KB · <%= fl.order_id === order.id ? 'this order' : 'earlier order' %></div>
+        <a href="<%= fileUrl(fl) %>">Download</a>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+    <details class="panel"><summary>Upload a file for this customer</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/files?_csrf=<%= csrfQ %>" enctype="multipart/form-data">
+        <input type="file" name="files" multiple accept="<%= accept %>" required>
+        <p class="mt mb0"><button class="btn" type="submit">Upload</button></p>
+      </form>
+    </div></details>
+  </section>
+
+  <section class="card" id="proofs">
+    <h2>Design proofs</h2>
+    <% if (link) { %>
+      <div class="note-box">
+        <strong>Customer approval link</strong> (no login needed):<br>
+        <span class="mono" id="proof-url"><%= proofUrl %></span>
+        <div class="btn-row mt">
+          <button class="btn btn--small" type="button" data-copy="<%= proofUrl %>">Copy link</button>
+          <a class="btn btn--small" href="<%= proofUrl %>" target="_blank" rel="noopener">Preview</a>
+          <form method="post" action="/admin/orders/<%= order.id %>/proof-link" class="inline" data-confirm="Create a new link? The current link will stop working."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">New link</button></form>
+          <form method="post" action="/admin/orders/<%= order.id %>/proof-link/revoke" class="inline" data-confirm="Revoke the link? The customer will no longer be able to open it."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small btn--danger" type="submit">Revoke</button></form>
+        </div>
+        <p class="hint mb0">Opened <%= link.view_count %> time<%= link.view_count === 1 ? '' : 's' %><%= link.last_viewed_at ? ', last ' + fmtDateTime(link.last_viewed_at) : '' %>.</p>
+      </div>
+    <% } else if (proofs.length) { %>
+      <div class="warn-box">No active approval link. <form method="post" action="/admin/orders/<%= order.id %>/proof-link" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Create link</button></form></div>
+    <% } %>
+    <% if (!proofs.length) { %><p class="muted">No proofs uploaded yet.</p><% } %>
+    <% proofs.forEach((p) => { %>
+      <div class="msg-box">
+        <div class="btn-row"><strong>v<%= p.version %> — <%= p.label %></strong>
+          <span class="badge badge--<%= p.status === 'approved' ? 'ok' : p.status === 'changes_requested' ? 'warn' : p.status === 'superseded' ? 'cancelled' : 'new' %>"><%= { pending: 'Awaiting customer', approved: 'Approved', changes_requested: 'Changes requested', superseded: 'Superseded' }[p.status] %></span>
+          <span class="small muted">uploaded <%= fmtDateTime(p.created_at) %></span></div>
+        <% if (p.note) { %><p class="small pre mt0">Note to customer: <%= p.note %></p><% } %>
+        <div class="thumbs mt">
+          <% p.files.forEach((fl) => { %><div class="thumb"><% if (fl.ext !== 'pdf') { %><a href="<%= fileUrl(fl) %>?inline=1" target="_blank" rel="noopener"><img src="<%= fileUrl(fl) %>?inline=1" alt="<%= fl.original_name %>" loading="lazy"></a><% } else { %><a href="<%= fileUrl(fl) %>?inline=1" target="_blank" rel="noopener" class="ph">PDF</a><% } %><div><%= fl.original_name %></div></div><% }) %>
+        </div>
+        <% if (p.decision) { %>
+          <p class="small mt mb0"><strong><%= p.decision.decision === 'approved' ? 'Approved' : 'Changes requested' %></strong> <%= fmtDateTime(p.decision.created_at) %><%= p.decision.signer_name ? ' by ' + p.decision.signer_name : '' %> (v<%= p.decision.proof_version %>) · IP <%= p.decision.ip_address %></p>
+          <% if (p.decision.comments) { %><p class="small pre mb0">“<%= p.decision.comments %>”</p><% } %>
+        <% } %>
+      </div>
+    <% }) %>
+    <details class="panel" <%= proofs.length ? '' : 'open' %>><summary>Upload <%= proofs.length ? 'a revised' : 'a' %> proof</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/proofs?_csrf=<%= csrfQ %>" enctype="multipart/form-data" class="form-grid">
+        <label class="f">Product being approved <input type="text" name="label" value="<%= snap.name %>" maxlength="150"></label>
+        <label class="f">Proof files <span class="hint">(PNG, JPG, WEBP or PDF — front/back or multiple products allowed)</span><input type="file" name="files" multiple required accept="<%= proofAccept %>"></label>
+        <label class="f">Note to customer <span class="hint">(optional)</span><textarea name="note" maxlength="2000"></textarea></label>
+        <label class="check"><input type="checkbox" name="mark_sent" value="1" checked> Set status to “Proof Sent”</label>
+        <label class="check"><input type="checkbox" name="send_email" value="1" <%= order.email && emailConfigured ? 'checked' : '' %> <%= order.email ? '' : 'disabled' %>> Email the proof link to the customer<%= order.email ? '' : ' (no email on file)' %><%= emailConfigured ? '' : ' — email not configured' %></label>
+        <div><button class="btn btn--primary" type="submit">Upload proof</button></div>
+        <% if (proofs.some((p) => p.status === 'pending')) { %><p class="hint mb0">Uploading a new version replaces the pending one; the customer must approve the new version.</p><% } %>
+      </form>
+    </div></details>
+  </section>
+
+  <section class="card" id="pricing">
+    <h2>Pricing &amp; profit</h2>
+    <form method="post" action="/admin/orders/<%= order.id %>/pricing" class="form-grid form-grid--3">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Quoted price <input type="text" inputmode="decimal" name="quoted_price" value="<%= money.centsToInput(order.quoted_price_cents) %>"></label>
+      <label class="f">Actual selling price <span class="hint">(final, pre-tax)</span><input type="text" inputmode="decimal" name="selling_price" value="<%= money.centsToInput(order.selling_price_cents) %>"></label>
+      <label class="f">Shipping charged to customer <input type="text" inputmode="decimal" name="shipping_charge" value="<%= money.centsToInput(order.shipping_charge_cents) %>"></label>
+      <label class="f">Sales tax charged <input type="text" inputmode="decimal" name="sales_tax" value="<%= money.centsToInput(order.sales_tax_cents) %>"></label>
+      <label class="f">Estimated supplier cost <span class="hint">(used until actual costs are entered)</span><input type="text" inputmode="decimal" name="est_supplier_cost" value="<%= money.centsToInput(order.est_supplier_cost_cents) %>"></label>
+      <div class="btn-row"><button class="btn btn--navy" type="submit">Save pricing</button></div>
+    </form>
+    <hr>
+    <div id="profit" class="grid grid--2">
+      <div>
+        <h3>Profit</h3>
+        <table class="t">
+          <tr><td>Net sales (price + shipping charged)</td><td class="num"><%= f(fin.netSales) %></td></tr>
+          <tr><td>Supplier printing &amp; shipping<%= fin.usingEstimate ? ' (estimate)' : '' %></td><td class="num">−<%= f(fin.supplierCost) %></td></tr>
+          <tr><td>Design expenses</td><td class="num">−<%= f(fin.byCat.design) %></td></tr>
+          <tr><td>Payment processing fees</td><td class="num">−<%= f(fin.byCat.payment_processing) %></td></tr>
+          <tr><td>Other direct expenses</td><td class="num">−<%= f(fin.byCat.other) %></td></tr>
+          <tr><td><strong>Gross profit</strong></td><td class="num"><strong><%= f(fin.grossProfit) %></strong></td></tr>
+          <tr><td>Gross margin</td><td class="num"><%= fin.margin === null ? '—' : fin.margin + '%' %></td></tr>
+          <tr><td class="muted">Sales tax (not revenue)</td><td class="num muted"><%= f(fin.tax) %></td></tr>
+        </table>
+        <% if (fin.usingEstimate) { %><p class="hint">Using the estimated supplier cost (<%= f(order.est_supplier_cost_cents) %>) until actual supplier costs are recorded.</p><% } %>
+        <% if (!fin.priceIsFinal) { %><p class="hint">Based on the quoted price; set the actual selling price once confirmed.</p><% } %>
+      </div>
+      <div>
+        <h3>Expenses</h3>
+        <% if (!expenses.length) { %><p class="muted small">No actual expenses recorded.</p><% } else { %>
+        <table class="t"><tbody>
+          <% expenses.forEach((e) => { %>
+          <tr><td><%= c.EXPENSE_LABELS[e.category] %><div class="small muted"><%= e.description %><%= e.supplier_name ? ' · ' + e.supplier_name : '' %> · <%= fmtDate(e.incurred_on) %></div></td><td class="num"><%= f(e.amount_cents) %></td>
+            <td><form method="post" action="/admin/orders/<%= order.id %>/expenses/<%= e.id %>/delete" class="inline" data-confirm="Remove this expense?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" type="submit">Remove</button></form></td></tr>
+          <% }) %>
+        </tbody></table>
+        <% } %>
+        <details class="panel"><summary>Record expense</summary><div class="panel__body">
+          <form method="post" action="/admin/orders/<%= order.id %>/expenses" class="form-grid">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="f">Category <select name="category"><% c.EXPENSE_CATEGORIES.forEach((x) => { %><option value="<%= x.key %>"><%= x.label %></option><% }) %></select></label>
+            <label class="f">Amount <input type="text" inputmode="decimal" name="amount" required placeholder="e.g. 155.00"></label>
+            <label class="f">Supplier <select name="supplier_id"><option value="">—</option><% suppliers.forEach((s) => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></label>
+            <label class="f">Description <input type="text" name="description" placeholder="e.g. Invoice #1234"></label>
+            <label class="f">Date <input type="date" name="incurred_on" value="<%= today %>"></label>
+            <div><button class="btn" type="submit">Add expense</button></div>
+          </form>
+        </div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="payment">
+    <h2>Payment</h2>
+    <dl class="kv">
+      <dt>Total due</dt><dd><strong><%= f(fin.totalDue, { empty: 'Set a price' }) %></strong> <span class="small muted">(<%= f(fin.netSales) %> + tax <%= f(fin.tax) %>)</span></dd>
+      <dt>Received</dt><dd><%= f(fin.netPaid) %><%= fin.refunded ? ` (after ${f(fin.refunded)} refunded)` : '' %></dd>
+      <dt>Balance</dt><dd><%= f(fin.balance) %></dd>
+      <dt>Payment link</dt><dd><% if (order.payment_url) { %><a href="<%= order.payment_url %>" target="_blank" rel="noopener noreferrer" class="mono"><%= order.payment_url %></a> <button class="btn btn--small" type="button" data-copy="<%= order.payment_url %>">Copy</button><% } else { %>—<% } %></dd>
+    </dl>
+    <% if (payments.length) { %>
+    <div class="table-wrap mt"><table class="t"><thead><tr><th>Date</th><th>Type</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead><tbody>
+      <% payments.forEach((p) => { %><tr><td><%= fmtDate(p.received_at) %></td><td><%= p.kind === 'refund' ? 'Refund' : 'Payment' %></td><td><%= c.PAYMENT_METHOD_LABELS[p.method] || p.method %></td><td class="small"><%= p.reference %><%= p.notes ? ' — ' + p.notes : '' %></td><td class="num"><%= p.kind === 'refund' ? '−' : '' %><%= f(p.amount_cents) %></td></tr><% }) %>
+    </tbody></table></div>
+    <% } %>
+    <details class="panel"><summary>Payment / invoice link</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/payment-link" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Payment or invoice URL <span class="hint">(Square, PayPal, QuickBooks, Stripe invoice…)</span><input type="url" name="payment_url" value="<%= order.payment_url %>" placeholder="https://"></label>
+        <label class="f">Payment instructions for this order <span class="hint">(blank = default from Settings)</span><textarea name="payment_instructions"><%= order.payment_instructions %></textarea></label>
+        <label class="check"><input type="checkbox" name="mark_awaiting" value="1" checked> Set status to “Awaiting Payment”</label>
+        <div><button class="btn btn--navy" type="submit">Save payment link</button></div>
+      </form>
+      <% if (stripeConfigured) { %>
+        <hr>
+        <form method="post" action="/admin/orders/<%= order.id %>/stripe-link" data-confirm="Create a Stripe payment link for <%= f(fin.totalDue) %>?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn" type="submit" <%= fin.totalDue ? '' : 'disabled' %>>Create Stripe payment link for <%= f(fin.totalDue, { empty: '—' }) %></button>
+          <p class="hint mb0">Payments made through Stripe links are recorded automatically by the webhook.</p>
+        </form>
+      <% } else { %><p class="hint mb0">Optional: set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to generate Stripe payment links here.</p><% } %>
+    </div></details>
+    <details class="panel"><summary>Record payment received / refund</summary><div class="panel__body">
+      <form method="post" action="/admin/orders/<%= order.id %>/payments" class="form-grid form-grid--2">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Type <select name="kind"><option value="payment">Payment received</option><option value="refund">Refund issued</option></select></label>
+        <label class="f">Amount <input type="text" inputmode="decimal" name="amount" required value="<%= fin.balance > 0 ? money.centsToInput(fin.balance) : '' %>"></label>
+        <label class="f">Method <select name="method"><% c.PAYMENT_METHODS.forEach((m) => { %><option value="<%= m.key %>"><%= m.label %></option><% }) %></select></label>
+        <label class="f">Date received <input type="date" name="received_on" value="<%= today %>"></label>
+        <label class="f">Reference <span class="hint">(invoice #, check #)</span><input type="text" name="reference"></label>
+        <label class="f">Processing fee <span class="hint">(optional, recorded as expense)</span><input type="text" inputmode="decimal" name="fee"></label>
+        <label class="f span-all">Notes <input type="text" name="notes"></label>
+        <label class="check span-all"><input type="checkbox" name="advance_status" value="1" checked> If fully paid, set order status to “Paid”</label>
+        <label class="check span-all"><input type="checkbox" name="send_receipt" value="1" <%= order.email && emailConfigured ? 'checked' : '' %> <%= order.email ? '' : 'disabled' %>> Email a “payment received” confirmation</label>
+        <div><button class="btn btn--primary" type="submit">Record</button></div>
+      </form>
+    </div></details>
+  </section>
+
+  <section class="card" id="shipping">
+    <h2>Shipping &amp; tracking</h2>
+    <form method="post" action="/admin/orders/<%= order.id %>/tracking" class="form-grid form-grid--3">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Carrier <input type="text" name="tracking_carrier" value="<%= order.tracking_carrier %>" placeholder="UPS, FedEx, USPS"></label>
+      <label class="f">Tracking number <input type="text" name="tracking_number" value="<%= order.tracking_number %>"></label>
+      <label class="f">Tracking link <input type="url" name="tracking_url" value="<%= order.tracking_url %>" placeholder="https://"></label>
+      <label class="check span-all"><input type="checkbox" name="mark_shipped" value="1" <%= order.status === 'shipped' || order.status === 'completed' ? '' : 'checked' %>> Set status to “Shipped”</label>
+      <label class="check span-all"><input type="checkbox" name="notify" value="1" <%= order.email && emailConfigured ? 'checked' : '' %> <%= order.email ? '' : 'disabled' %>> Email tracking to the customer</label>
+      <div><button class="btn btn--navy" type="submit">Save tracking</button></div>
+    </form>
+    <% if (order.shipped_at) { %><p class="hint mb0">Shipped <%= fmtDateTime(order.shipped_at) %>.</p><% } %>
+  </section>
+
+  <section class="card" id="activity">
+    <h2>Activity &amp; internal notes</h2>
+    <form method="post" action="/admin/orders/<%= order.id %>/notes">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Add internal note <textarea name="note" required maxlength="5000" placeholder="Only visible to staff"></textarea></label>
+      <p class="mt"><button class="btn" type="submit">Add note</button></p>
+    </form>
+    <ol class="timeline">
+      <% activity.forEach((a) => { %>
+      <li class="t-<%= a.type === 'note' ? 'note' : a.actor %>"><span class="when"><%= fmtDateTime(a.created_at) %> · <%= a.actor === 'customer' ? 'Customer' : a.admin_name || a.admin_email || (a.actor === 'system' ? 'System' : 'Staff') %><%= a.type === 'note' ? ' · note' : '' %></span><span class="pre"><%= a.message %></span></li>
+      <% }) %>
+    </ol>
+  </section>
+</div>
+
+<!-- ===================== SIDEBAR ===================== -->
+<aside>
+  <section class="card" id="contact-quick">
+    <h2>Customer</h2>
+    <dl class="kv">
+      <dt>Business</dt><dd><strong><%= order.business_name %></strong></dd>
+      <dt>Name</dt><dd><%= order.contact_name || '—' %></dd>
+      <dt>Phone</dt><dd><%= order.phone || '—' %></dd>
+      <dt>Email</dt><dd><% if (order.email) { %><a href="mailto:<%= order.email %>"><%= order.email %></a><% } else { %>—<% } %></dd>
+      <dt>Website</dt><dd><% if (order.website) { %><a href="<%= order.website %>" target="_blank" rel="noopener noreferrer"><%= order.website.replace(/^https?:\/\//, '') %></a><% } else { %>—<% } %></dd>
+      <dt>Ship ZIP</dt><dd><%= order.shipping_zip || '—' %></dd>
+      <dt>Ship to</dt><dd class="pre"><%= [order.ship_recipient, order.ship_line1, order.ship_line2, [order.ship_city, order.ship_state].filter(Boolean).join(', ') + (order.ship_line1 ? ' ' + order.shipping_zip : '')].filter((x) => x && x.trim()).join('\n') || 'Not collected yet' %></dd>
+      <dt>Record</dt><dd><% if (customer) { %><a href="/admin/customers/<%= customer.id %>">Customer #<%= customer.id %></a><% if (customer.needs_review) { %> <span class="badge badge--warn">Needs review</span><% } %><% if (customerOrders.length) { %><div class="small muted"><%= customerOrders.length %> other order<%= customerOrders.length === 1 ? '' : 's' %></div><% } %><% } else { %>Not linked<% } %></dd>
+    </dl>
+    <h3 class="mt">Quick actions</h3>
+    <div class="quick">
+      <% if (phoneDigits.length === 10) { %>
+        <a class="btn" href="tel:+1<%= phoneDigits %>">Call</a>
+        <a class="btn" href="sms:+1<%= phoneDigits %>">Text</a>
+        <button class="btn" type="button" data-copy="<%= order.phone %>">Copy phone</button>
+      <% } %>
+      <% if (order.email) { %><a class="btn" href="mailto:<%= order.email %>?subject=<%= encodeURIComponent('Your print order ' + order.request_number) %>">Email</a><% } %>
+      <% if (proofUrl) { %><button class="btn" type="button" data-copy="<%= proofUrl %>">Copy proof link</button><% } %>
+      <% if (order.payment_url) { %><button class="btn" type="button" data-copy="<%= order.payment_url %>">Copy payment link</button><% } %>
+      <% if (order.tracking_url || order.tracking_number) { %><button class="btn" type="button" data-copy="<%= order.tracking_url || order.tracking_number %>">Copy tracking</button><% } %>
+    </div>
+  </section>
+
+  <section class="card" id="messages">
+    <h2>Prepared messages</h2>
+    <p class="hint">Copy and send by text. Never sent automatically.</p>
+    <% sms.forEach((m) => { %>
+      <div class="msg-box">
+        <label class="f" for="sms-<%= m.key %>"><%= m.label %></label>
+        <textarea id="sms-<%= m.key %>" rows="3"><%= m.text %></textarea>
+        <div class="btn-row mt">
+          <button class="btn btn--small" type="button" data-copy-target="#sms-<%= m.key %>">Copy</button>
+          <% if (phoneDigits.length === 10) { %><a class="btn btn--small" href="<%= smsHref(m.text) %>">Open in Messages</a><% } %>
+        </div>
+      </div>
+    <% }) %>
+    <h3 class="mt">Email the customer</h3>
+    <% if (!order.email) { %><p class="muted small">No email address on file.</p><% } else { %>
+      <% if (!emailConfigured) { %><p class="warn-box small">Email delivery isn't configured — sends will be logged as skipped. Use the text messages above instead.</p><% } %>
+      <form method="post" action="/admin/orders/<%= order.id %>/email" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Template <select name="template"><% Object.entries(emailTemplates).forEach(([k, t]) => { %><option value="<%= k %>"><%= t.label %></option><% }) %></select></label>
+        <label class="check"><input type="checkbox" name="force" value="1"> Send again even if already sent</label>
+        <div><button class="btn" type="submit">Send email</button></div>
+      </form>
+    <% } %>
+    <% if (notifications.length) { %>
+      <details class="panel"><summary>Email history (<%= notifications.length %>)</summary><div class="panel__body">
+        <ul class="timeline"><% notifications.forEach((n) => { %><li><span class="when"><%= fmtDateTime(n.created_at) %> · <%= n.to_address %></span><%= n.subject %> — <strong><%= n.status %></strong><%= n.error ? ': ' + n.error : '' %></li><% }) %></ul>
+      </div></details>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Order tools</h2>
+    <div class="btn-row">
+      <form method="post" action="/admin/orders/<%= order.id %>/duplicate" class="inline" data-confirm="Create a new order copying this one (for a reorder)?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Duplicate / reorder</button></form>
+      <form method="post" action="/admin/orders/<%= order.id %>/archive" class="inline" <%- order.archived_at ? '' : 'data-confirm="Archive this order? It will be hidden from lists but its history is kept."' %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= order.archived_at ? '0' : '1' %>"><button class="btn <%= order.archived_at ? '' : 'btn--danger' %>" type="submit"><%= order.archived_at ? 'Restore from archive' : 'Archive' %></button></form>
+    </div>
+    <p class="hint mb0">Orders are never permanently deleted from the dashboard.</p>
+  </section>
+</aside>
+</div>
+<%- include('../_foot') %>

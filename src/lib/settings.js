@@ -79,6 +79,7 @@ const DEFAULTS = {
   email_templates: DEFAULT_EMAIL_TEMPLATES,
   sms_templates: DEFAULT_SMS_TEMPLATES,
   site_logo_file_id: null,
+  legal_reviewed: false,     // owner confirmed the draft privacy policy & terms were reviewed
   email_signature: 'Contractor Print Supply',
 };
 
