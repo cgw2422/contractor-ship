@@ -164,4 +164,4 @@ async function dashboard(period) {
   };
 }
 
-module.exports = { PERIODS, resolvePeriod, profitReport, goalProgress, dashboard, workingDaysRemaining, todayInTz, aggregate, TZ };
+module.exports = { ordersWithMoney, RECOGNIZED, IN_RANGE, PERIODS, resolvePeriod, profitReport, goalProgress, dashboard, workingDaysRemaining, todayInTz, aggregate, TZ };

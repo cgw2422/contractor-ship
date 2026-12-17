@@ -81,6 +81,17 @@ const DEFAULTS = {
   site_logo_file_id: null,
   legal_reviewed: false,     // owner confirmed the draft privacy policy & terms were reviewed
   email_signature: 'Contractor Print Supply',
+
+  // ---- Outreach & compliance ----
+  outreach_legal_name: '',            // legal sender name for commercial email (defaults to business_name)
+  outreach_identification: 'This is a commercial message from Contractor Print Supply.',
+  outreach_global_pause: false,       // emergency stop for all automated outreach
+  outreach_track_opens: false,        // optional; disabled by default
+  outreach_track_clicks: false,       // optional; disabled by default
+  outreach_detect_opt_out: true,      // replies like "remove me" add the sender to the suppression list
+  prospect_industries: require('./constants').DEFAULT_INDUSTRIES,
+  lead_sources: ['Google Maps', 'Facebook', 'Referral', 'Jobsite sign', 'Website', 'Trade show', 'CSV import', 'Other'],
+  daily_goals: { prospects_added: 50, initial_contacts: 25, conversations: 5, gross_profit_cents: 40000 },
 };
 
 let cache = null;
@@ -95,6 +106,8 @@ function mergeDefaults(stored) {
       for (const [tk, tv] of Object.entries(v || {})) {
         if (out[k][tk]) out[k][tk] = { ...out[k][tk], ...tv };
       }
+    } else if (k === 'daily_goals') {
+      out.daily_goals = { ...out.daily_goals, ...(v || {}) };
     } else if (k === 'social') {
       out.social = { ...out.social, ...(v || {}) };
     } else {

@@ -72,7 +72,7 @@ function linkify(escaped) {
   return escaped.replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" style="color:#F36C21;font-weight:600;">${u}</a>`);
 }
 
-function renderHtml(bodyText, settings, base) {
+function renderHtml(bodyText, settings, base, { signature = true } = {}) {
   const paragraphs = escapeHtml(bodyText).split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;">${linkify(p).replace(/\n/g, '<br>')}</p>`).join('');
   const logo = base ? `<img src="${base}/img/logo-email.png" width="220" height="42" alt="${escapeHtml(settings.business_name)}" style="display:block;border:0;">`
     : `<span style="font:700 22px Arial,sans-serif;color:#ffffff;">${escapeHtml(settings.business_name)}</span>`;
@@ -84,7 +84,7 @@ function renderHtml(bodyText, settings, base) {
 <tr><td style="background:#142536;padding:18px 24px;">${logo}</td></tr>
 <tr><td style="height:4px;background:#F36C21;line-height:4px;font-size:0;">&nbsp;</td></tr>
 <tr><td style="padding:28px 24px 12px;font:16px/1.55 Arial,Helvetica,sans-serif;color:#252A2E;">${paragraphs}
-<p style="margin:0 0 16px;">${escapeHtml(settings.email_signature || settings.business_name)}</p></td></tr>
+${signature ? `<p style="margin:0 0 16px;">${escapeHtml(settings.email_signature || settings.business_name)}</p>` : ''}</td></tr>
 <tr><td style="padding:16px 24px;border-top:1px solid #ece9e0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#5b636a;">
 ${escapeHtml(settings.tagline)}${contact ? `<br>${contact}` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -164,7 +164,40 @@ async function sendLogged({ orderId = null, template, dedupeKey, to, subject, te
   return { duplicate: false, row: await attempt(row, { to, subject, text, html }) };
 }
 
+// When a transactional mailbox is connected (Settings → Email accounts), customer & order emails are sent
+// through it and appear in the dashboard inbox, threaded with the customer and order.
+async function attemptViaAccount(row, msg, acct) {
+  const outbox = require('./mail/outbox');
+  const queued = await db.tx(async (c) => {
+    const order = row.order_id ? (await c.query('SELECT id, customer_id FROM orders WHERE id = $1', [row.order_id])).rows[0] : null;
+    const existingThread = order ? (await c.query('SELECT id FROM email_threads WHERE order_id = $1 AND account_id = $2 ORDER BY last_message_at DESC LIMIT 1', [order.id, acct.id])).rows[0] : null;
+    const body = outbox.composeBody({ body: msg.text, account: acct, kind: 'transactional' });
+    return outbox.queueMessage(c, {
+      account: acct, threadId: existingThread ? existingThread.id : null, kind: 'transactional', to: msg.to, subject: msg.subject, body,
+      orderId: order ? order.id : null, customerId: order ? order.customer_id : null, dedupeKey: `notif:${row.id}`, adminId: row.created_by,
+    });
+  });
+  const res = await outbox.deliver(queued.message.id);
+  const m = await db.one('SELECT status, last_error FROM email_messages WHERE id = $1', [queued.message.id]);
+  if (m.status === 'sent') {
+    return db.one(`UPDATE email_notifications SET status = 'sent', provider = $2, provider_message_id = $3, error = '', attempts = attempts + 1, sent_at = now() WHERE id = $1 RETURNING *`,
+      [row.id, `account:${acct.email}`, String(queued.message.id)]);
+  }
+  const queuedLater = ['queued', 'scheduled', 'sending'].includes(m.status);
+  return db.one(`UPDATE email_notifications SET status = $2, provider = $3, error = $4, attempts = attempts + 1 WHERE id = $1 RETURNING *`,
+    [row.id, queuedLater ? 'pending' : 'failed', `account:${acct.email}`, (queuedLater ? `Queued in outbox: ${m.last_error || res.status}` : m.last_error || res.status).slice(0, 1000)]);
+}
+
 async function attempt(row, msg) {
+  const acct = await require('./mail/accounts').transactionalAccount().catch(() => null);
+  if (acct) {
+    try {
+      return await attemptViaAccount(row, msg, acct);
+    } catch (err) {
+      logger.error('email delivery via connected account failed', { notification: row.id, err });
+      return db.one(`UPDATE email_notifications SET status = 'failed', error = $2, attempts = attempts + 1 WHERE id = $1 RETURNING *`, [row.id, String(err.message).slice(0, 1000)]);
+    }
+  }
   if (!config.emailConfigured()) {
     const upd = await db.one(
       `UPDATE email_notifications SET status = 'skipped', error = $2, attempts = attempts + 1 WHERE id = $1 RETURNING *`,

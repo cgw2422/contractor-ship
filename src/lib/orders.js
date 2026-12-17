@@ -80,6 +80,12 @@ async function createOrder(c, data) {
   if (reviewReason) {
     await logActivity(c, order.id, { type: 'customer_review', message: `Customer record needs review: ${reviewReason}` });
   }
+  // Prospect attribution (outreach → order). Lazy require avoids a module cycle.
+  const prospectId = await require('./prospects').attributeOrder(c, order);
+  if (prospectId) {
+    order.prospect_id = prospectId;
+    await logActivity(c, order.id, { type: 'prospect', message: `Matched to prospect #${prospectId}; any scheduled outreach to them was stopped.` });
+  }
   return order;
 }
 
@@ -157,6 +163,7 @@ async function setPaymentStatus(c, order, status, adminId, note) {
     message: `Payment status changed from ${PAYMENT_LABELS[order.payment_status]} to ${PAYMENT_LABELS[status]}${note ? ` — ${note}` : ''}`,
     data: { from: order.payment_status, to: status },
   });
+  if (status === 'paid') await require('./prospects').onOrderPaid(c, order);
   return true;
 }
 

@@ -1,0 +1,28 @@
+<%- include('../partials/head', { description: '' }) %>
+<body>
+<%- include('../partials/site-header') %>
+<main id="main" class="page">
+  <div class="wrap wrap--narrow">
+    <div class="panel">
+      <% if (state === 'invalid') { %>
+        <h1 class="page-title">Link not recognized</h1>
+        <p class="lead">This unsubscribe link isn't valid. You can reply to any of our emails with "unsubscribe" and we'll remove you right away.</p>
+      <% } else if (state === 'done') { %>
+        <h1 class="page-title">You're unsubscribed</h1>
+        <p class="lead"><strong><%= email %></strong> has been unsubscribed and won't receive marketing emails from <%= settings.outreach_legal_name || settings.business_name %>.</p>
+        <p>If you're a customer, we may still send messages about orders you place with us.</p>
+      <% } else { %>
+        <h1 class="page-title">Unsubscribe</h1>
+        <p class="lead">Stop receiving marketing emails from <%= settings.outreach_legal_name || settings.business_name %> at <strong><%= email %></strong>?</p>
+        <form method="post" action="">
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <button class="btn btn--primary" type="submit">Unsubscribe</button>
+        </form>
+      <% } %>
+      <p class="small-print"><a href="/">Back to homepage</a></p>
+    </div>
+  </div>
+</main>
+<%- include('../partials/site-footer') %>
+</body>
+</html>

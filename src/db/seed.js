@@ -118,7 +118,9 @@ async function seed() {
         result.products++;
       }
     }
-    if (result.products || result.suppliers) logger.info('seeded defaults', result);
+    // Editable outreach templates (Introduction, Door hanger outreach, First follow-up, Final follow-up)
+    result.templates = await require('../lib/outreach').seedTemplates(c);
+    if (result.products || result.suppliers || result.templates) logger.info('seeded defaults', result);
     return result;
   });
 }

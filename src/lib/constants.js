@@ -50,7 +50,44 @@ const CLOSED_STATUSES = ['completed', 'cancelled'];
 
 const US_STATES = ['AL', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'AK', 'HI'];
 
+const PROSPECT_STAGES = [
+  { key: 'new', label: 'New Prospect' },
+  { key: 'ready', label: 'Ready for Outreach' },
+  { key: 'contacted', label: 'Contacted' },
+  { key: 'replied', label: 'Replied' },
+  { key: 'interested', label: 'Interested' },
+  { key: 'quote_requested', label: 'Quote Requested' },
+  { key: 'order_requested', label: 'Order Requested' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'not_interested', label: 'Not Interested' },
+  { key: 'do_not_contact', label: 'Do Not Contact' },
+];
+const STAGE_LABELS = Object.fromEntries(PROSPECT_STAGES.map((s) => [s.key, s.label]));
+const STAGE_ORDER = Object.fromEntries(PROSPECT_STAGES.map((s, i) => [s.key, i]));
+// Stages after which automated outreach must never be sent.
+const NO_OUTREACH_STAGES = ['replied', 'interested', 'quote_requested', 'order_requested', 'customer', 'not_interested', 'do_not_contact'];
+
+const DEFAULT_INDUSTRIES = [
+  'Tree services', 'Roofing', 'Landscaping', 'Lawn care', 'Excavation', 'Pressure washing', 'Concrete', 'Fencing',
+  'Plumbing', 'Electrical', 'HVAC', 'Painting', 'General contractors', 'Garage door services', 'Other',
+];
+
+const SUPPRESSION_REASONS = {
+  unsubscribe: 'Unsubscribed', bounce: 'Hard bounce', complaint: 'Spam complaint', manual: 'Added manually',
+  do_not_contact: 'Do not contact', reply_opt_out: 'Asked not to be contacted (reply)',
+};
+
+const ACCOUNT_PURPOSES = {
+  transactional: 'Transactional (order & customer emails)',
+  outreach: 'Outreach (prospecting campaigns)',
+  general: 'General (everyday correspondence)',
+};
+
+const CAMPAIGN_STATUS_LABELS = { draft: 'Draft', active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' };
+
 module.exports = {
+  PROSPECT_STAGES, STAGE_LABELS, STAGE_ORDER, NO_OUTREACH_STAGES, DEFAULT_INDUSTRIES, SUPPRESSION_REASONS,
+  ACCOUNT_PURPOSES, CAMPAIGN_STATUS_LABELS,
   ORDER_STATUSES, STATUS_LABELS, PAYMENT_STATUSES, PAYMENT_LABELS,
   EXPENSE_CATEGORIES, EXPENSE_LABELS, PAYMENT_METHODS, PAYMENT_METHOD_LABELS,
   CLOSED_STATUSES, US_STATES,

@@ -83,7 +83,7 @@ function createApp() {
       if (/^\/(css|js|img|fonts)\//.test(p) || p === '/healthz') return;
       const ms = Number(process.hrtime.bigint() - start) / 1e6;
       // Never log secret tokens from proof/confirmation URLs
-      const safePath = p.replace(/^\/proof\/[^/]+/, '/proof/[token]').replace(/^\/order\/received\/[^/]+/, '/order/received/[token]');
+      const safePath = p.replace(/^\/proof\/[^/]+/, '/proof/[token]').replace(/^\/order\/received\/[^/]+/, '/order/received/[token]').replace(/^\/u\/[^/]+/, '/u/[token]').replace(/^\/t\/(o|c)\/[^/]+/, '/t/$1/[token]');
       logger.info('request', { method: req.method, path: safePath, status: res.statusCode, ms: Math.round(ms), ip: req.ip });
     });
     next();
@@ -121,6 +121,7 @@ function createApp() {
     next();
   });
 
+  app.use('/', require('./routes/unsubscribe'));
   app.use('/', require('./routes/public'));
   app.use('/proof', require('./routes/proof'));
   app.use('/admin', require('./routes/admin'));
