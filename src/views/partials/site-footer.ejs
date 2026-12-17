@@ -1,0 +1,38 @@
+<footer class="site-footer" id="contact">
+  <div class="footer-strip" aria-hidden="true"><span>Design. Print. Deliver.</span></div>
+  <div class="wrap site-footer__inner">
+    <div class="site-footer__brand">
+      <img src="/img/logo-reverse.svg" width="1858" height="356" alt="<%= settings.business_name %>" loading="lazy" class="site-footer__logo">
+      <p class="site-footer__tagline"><%= settings.tagline %></p>
+    </div>
+    <% const phoneDigits = (settings.public_phone || '').replace(/\D/g, ''); %>
+    <% if (settings.public_phone || settings.public_email || (settings.show_mailing_address && settings.mailing_address)) { %>
+    <div class="site-footer__contact">
+      <h2 class="site-footer__heading">Questions? Contact us</h2>
+      <ul class="contact-actions">
+        <% if (settings.public_phone) { %>
+          <li><a class="contact-btn" href="tel:+1<%= phoneDigits.slice(-10) %>">Call <%= settings.public_phone %></a></li>
+          <% if (settings.public_phone_texts) { %><li><a class="contact-btn" href="sms:+1<%= phoneDigits.slice(-10) %>">Text us</a></li><% } %>
+        <% } %>
+        <% if (settings.public_email) { %>
+          <li><a class="contact-btn" href="mailto:<%= settings.public_email %>"><%= settings.public_email %></a></li>
+        <% } %>
+      </ul>
+      <% if (settings.show_mailing_address && settings.mailing_address) { %>
+        <address class="site-footer__address"><%= settings.mailing_address %></address>
+      <% } %>
+    </div>
+    <% } %>
+    <% const socials = Object.entries(settings.social || {}).filter(([k, u]) => u); %>
+    <% if (socials.length) { %>
+    <ul class="social-links">
+      <% const socialNames = { facebook: 'Facebook', instagram: 'Instagram', google: 'Google Business Profile', linkedin: 'LinkedIn', youtube: 'YouTube' }; %>
+      <% socials.forEach(([k, u]) => { %><li><a href="<%= u %>" rel="noopener" target="_blank"><%= socialNames[k] || k %></a></li><% }) %>
+    </ul>
+    <% } %>
+  </div>
+  <div class="wrap site-footer__legal">
+    <p>&copy; <%= new Date().getFullYear() %> <%= settings.business_name %></p>
+    <nav aria-label="Legal"><a href="/privacy">Privacy</a> <a href="/terms">Terms &amp; Order Policy</a></nav>
+  </div>
+</footer>

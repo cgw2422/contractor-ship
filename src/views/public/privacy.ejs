@@ -1,0 +1,52 @@
+<%- include('../partials/head') %>
+<body>
+<%- include('../partials/site-header') %>
+<main id="main" class="page">
+  <div class="wrap wrap--narrow">
+    <article class="panel prose">
+      <h1 class="page-title">Privacy Policy</h1>
+      <p class="small-print">Last updated: <%= new Date('2026-12-17').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) %></p>
+      <p><%= settings.business_name %> ("we", "us") provides design, printing, and delivery of printed products for contractors and home service businesses. This policy explains what information we collect through this website and how we use it.</p>
+
+      <h2>Information we collect</h2>
+      <ul>
+        <li><strong>Order request details</strong> you enter: business name, your name, phone number and/or email address, shipping ZIP code, business website or social media page, and any notes or descriptions you provide.</li>
+        <li><strong>Files you upload</strong>, such as logos or artwork.</li>
+        <li><strong>Order details</strong> we collect later to complete your order, such as a full shipping address.</li>
+        <li><strong>Design approval records</strong>: when you approve a design proof or request changes, we record your decision, any comments and name you enter, the date and time, and your IP address and browser information as a record of the approval.</li>
+        <li><strong>Basic technical information</strong> such as IP address and request logs, used for security, spam prevention, and troubleshooting.</li>
+      </ul>
+      <p>We do not collect or store payment card numbers on this website. If you pay online, payment is processed by a third-party payment provider under its own privacy policy.</p>
+
+      <h2>How we use information</h2>
+      <ul>
+        <li>To respond to your request, prepare quotes, and contact you about your order by phone, text message, or email.</li>
+        <li>To design, print, and ship your order. This includes sharing the information needed to produce and deliver it (for example, artwork and shipping address) with our printing and shipping partners.</li>
+        <li>To send transactional messages such as request confirmations, design proofs, payment requests, and shipping updates.</li>
+        <li>To keep business, tax, and accounting records, and to prevent fraud and abuse.</li>
+      </ul>
+      <p>We do not sell your personal information, and we do not send unsolicited promotional text messages.</p>
+
+      <h2>Cookies</h2>
+      <p>The public pages of this website do not use advertising or analytics cookies. A security cookie is used only in the staff administration area.</p>
+
+      <h2>Retention</h2>
+      <p>We keep order records, approvals, and uploaded files for as long as needed to fulfill orders, support reorders, and meet legal and accounting obligations.</p>
+
+      <h2>Your choices</h2>
+      <p>You can ask us to update or delete your information, subject to records we must keep for legal or accounting purposes. <% if (settings.public_email || settings.public_phone) { %>Contact us at <%= [settings.public_email, settings.public_phone].filter(Boolean).join(' or ') %>.<% } else { %>Contact us using the details provided in your order communications.<% } %></p>
+
+      <h2>Security</h2>
+      <p>Uploaded files are stored privately and are only accessible to our staff and, for design proofs, through the private link we send you. No method of transmission or storage is completely secure, but we take reasonable measures to protect your information.</p>
+
+      <h2>Children</h2>
+      <p>This website is intended for businesses and is not directed to children under 13.</p>
+
+      <h2>Changes</h2>
+      <p>We may update this policy from time to time. The date above shows when it was last changed.</p>
+    </article>
+  </div>
+</main>
+<%- include('../partials/site-footer') %>
+</body>
+</html>

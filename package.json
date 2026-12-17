@@ -1,0 +1,38 @@
+{
+  "name": "contractor-print-supply",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contractor Print Supply — order request website and admin dashboard",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node --watch server.js",
+    "migrate": "node scripts/migrate.js",
+    "create-admin": "node scripts/create-admin.js",
+    "build:assets": "node scripts/build-assets.js",
+    "test": "node --test --test-concurrency=1 test/"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "compression": "^1.8.2",
+    "connect-pg-simple": "^10.0.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "potrace": "^2.1.8",
+    "sharp": "^0.35.6",
+    "supertest": "^7.3.2"
+  }
+}

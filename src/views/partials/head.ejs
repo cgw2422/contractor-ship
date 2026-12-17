@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= title %></title>
+<% if (typeof description !== 'undefined' && description) { %><meta name="description" content="<%= description %>"><% } %>
+<% if (noindex) { %><meta name="robots" content="noindex, nofollow"><% } else if (typeof canonical !== 'undefined' && canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
+<meta name="theme-color" content="#142536">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<%= assetUrl('/css/site.css') %>">
+<% if (!noindex) { %>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="<%= settings.business_name %>">
+<meta property="og:title" content="<%= title %>">
+<% if (typeof description !== 'undefined' && description) { %><meta property="og:description" content="<%= description %>"><% } %>
+<meta property="og:url" content="<%= typeof canonical !== 'undefined' && canonical ? canonical : baseUrl + '/' %>">
+<meta property="og:image" content="<%= baseUrl %>/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Contractor Print Supply — You run your business. We handle the printing.">
+<meta name="twitter:card" content="summary_large_image">
+<% } %>
+<%- typeof headExtra !== 'undefined' ? headExtra : '' %>
+</head>

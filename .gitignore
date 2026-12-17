@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+storage/
+uploads/
+coverage/
+*.log
+.DS_Store
+test-results/

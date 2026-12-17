@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<body>
+<%- include('../partials/site-header') %>
+<main id="main" class="page">
+  <div class="wrap wrap--narrow">
+    <article class="panel prose">
+      <h1 class="page-title">Terms &amp; Order Policy</h1>
+      <p class="small-print">Last updated: <%= new Date('2026-12-17').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) %></p>
+      <p>These terms apply to orders placed with <%= settings.business_name %>. By submitting an order request, approving a design, or paying for an order, you agree to them.</p>
+
+      <h2>1. Order requests</h2>
+      <p>Submitting the order form is a request, not a binding order. We will contact you to confirm details, the final price, and any applicable sales tax or exceptional shipping charges before you pay. Prices shown on the website are for the package as described and exclude applicable taxes and exceptional shipping charges.</p>
+
+      <h2>2. Design and proofs</h2>
+      <ul>
+        <li>Packages include professional design, an initial design concept (one per product where stated), and two rounds of revisions. Additional revisions or major changes in direction may be quoted separately.</li>
+        <li>We send a digital proof for your approval before anything is printed. Please check spelling, phone numbers, addresses, licenses, and all other content carefully.</li>
+        <li>When you approve a proof, you confirm that you have reviewed the artwork and approve the spelling, contact information, layout, and design for printing. We print the approved version as-is and are not responsible for errors in approved artwork.</li>
+        <li>Colors on screen may differ slightly from printed colors.</li>
+      </ul>
+
+      <h2>3. Your content</h2>
+      <p>You confirm that you have the right to use any logos, names, images, and other content you provide, and that they do not infringe anyone else's rights. You keep ownership of your logo and business content.</p>
+
+      <h2>4. Payment</h2>
+      <p>Payment is due after your order is confirmed and your proof is approved, and before production begins. We send a payment link or invoice. We do not store payment card details.</p>
+
+      <h2>5. Production and shipping</h2>
+      <ul>
+        <li>Standard shipping to eligible addresses in the contiguous United States is included with our print packages. Shipping to other destinations, rush service, or unusual delivery requirements may cost extra and will be confirmed before payment.</li>
+        <li>Production and delivery times depend on the products ordered and when artwork is approved. Estimated timelines are provided when we confirm your order and are not guaranteed.</li>
+        <li>Door hanger distribution or installation is not included.</li>
+      </ul>
+
+      <h2>6. Cancellations and changes</h2>
+      <p>You may cancel at no charge before your order enters production. Once production begins, orders are custom-made and cannot be cancelled or refunded, except as described below.</p>
+
+      <h2>7. Problems with your order</h2>
+      <p>Please inspect your order on arrival and tell us within 7 days of delivery about any printing defect, damage in shipping, or a mismatch with your approved proof. If we confirm a problem we caused, we will reprint the affected items or offer a refund for them, at our option. Photos of the issue may be requested.</p>
+
+      <h2>8. Limitation of liability</h2>
+      <p>Our total liability for any order is limited to the amount you paid for that order. We are not liable for indirect or consequential losses, such as lost business or profits.</p>
+
+      <h2>9. Changes to these terms</h2>
+      <p>We may update these terms from time to time. The terms in effect when you approve your order apply to that order.</p>
+    </article>
+  </div>
+</main>
+<%- include('../partials/site-footer') %>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<%- include('../partials/head', { description: '' }) %>
+<body>
+<%- include('../partials/site-header') %>
+<main id="main" class="page">
+  <div class="wrap wrap--narrow">
+    <div class="panel">
+      <h1 class="page-title">We've got your request!</h1>
+      <p class="lead">Thanks for choosing Contractor Print Supply. We'll review your information and get in touch to confirm your order and discuss your design.</p>
+      <p>Your artwork will be sent to you for approval before anything is printed.</p>
+      <dl class="summary-list">
+        <div><dt>Request number</dt><dd class="request-number"><%= order.request_number %></dd></div>
+        <div><dt>Business</dt><dd><%= order.business_name %></dd></div>
+        <div><dt>Package</dt><dd><%= order.package_snapshot.name %></dd></div>
+        <div><dt>Estimated price</dt><dd><% if (order.quoted_price_cents !== null) { %><%= money.formatCents(order.quoted_price_cents, { trim: true }) %> <span class="small-print">(excludes applicable taxes or exceptional shipping charges)</span><% } else { %>We'll send you a quote<% } %></dd></div>
+      </dl>
+      <h2 class="section-title">What happens next</h2>
+      <ol class="next-steps">
+        <li>We review your request and contact you<%= order.phone && order.email ? ' by text, phone, or email' : order.phone ? ' by text or phone' : ' by email' %> to confirm details and the final price.</li>
+        <li>We design your artwork and send you a proof to approve.</li>
+        <li>After you approve the design, we send a payment link. Nothing is printed until you approve and pay.</li>
+        <li>Your order is printed and shipped directly to you.</li>
+      </ol>
+      <p class="small-print">No payment is due now. Keep your request number <strong><%= order.request_number %></strong> handy if you contact us.</p>
+      <p><a class="btn" href="/">Back to homepage</a></p>
+    </div>
+  </div>
+</main>
+<%- include('../partials/site-footer') %>
+</body>
+</html>

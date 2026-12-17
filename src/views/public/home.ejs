@@ -1,0 +1,191 @@
+<%
+const fmtPrice = (p) => p.is_quote || p.price_cents === null ? '' : money.formatCents(p.price_cents, { trim: true });
+const err = (k) => errors[k] ? `<p class="field-error" id="err-${k}">${errors[k].replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))}</p>` : '';
+const inv = (k) => errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : '';
+const contactInvalid = errors.contact ? 'aria-invalid="true" aria-describedby="err-contact contact-hint"' : 'aria-describedby="contact-hint"';
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: settings.business_name,
+  url: baseUrl + '/',
+  logo: baseUrl + '/img/logo-512.png',
+  slogan: settings.tagline,
+  description: 'Done-for-you printing for contractors and home service businesses: design, printing, and delivery of door hangers, yard signs, business cards and more.',
+};
+if (settings.public_email) ld.email = settings.public_email;
+if (settings.public_phone) ld.telephone = settings.public_phone;
+const sameAs = Object.values(settings.social || {}).filter(Boolean);
+if (sameAs.length) ld.sameAs = sameAs;
+%>
+<%- include('../partials/head', { headExtra: '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>' }) %>
+<body class="page-home">
+<%- include('../partials/site-header') %>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero__grid">
+      <div class="hero__intro">
+        <h1 class="hero__title" id="hero-title">
+          <span class="only-desktop"><span class="hero__line">You run your business.</span> <span class="hero__line hero__line--accent">We handle the printing.</span></span>
+          <span class="only-mobile"><span class="hero__line">Printing for contractors.</span> <span class="hero__line hero__line--accent">Made simple.</span></span>
+        </h1>
+        <p class="hero__lede only-desktop">Custom printing for contractors and home service businesses. We handle the design, printing, and delivery so you can focus on your next job.</p>
+        <p class="hero__lede only-mobile">We design it, print it, and ship it directly to you.</p>
+      </div>
+
+      <div class="hero__form" id="order">
+        <form class="order-card" method="post" action="/order#order" enctype="multipart/form-data" novalidate data-order-form>
+          <h2 class="order-card__title">What can we print for you?</h2>
+          <% if (errorCount) { %>
+            <div class="form-alert" role="alert" tabindex="-1" data-error-summary>
+              <% if (errors.form) { %><p><strong><%= errors.form %></strong></p><% } else { %>
+              <p><strong>Please fix <%= errorCount === 1 ? 'the highlighted field' : 'the highlighted fields' %> below.</strong></p><% } %>
+              <% if (errors.files || (Object.keys(errors).length && !errors.form)) { %><p class="form-alert__note">If you attached a file, please choose it again.</p><% } %>
+            </div>
+          <% } %>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <div class="hp" aria-hidden="true">
+            <label>Leave this field empty <input type="text" name="cps_hp" tabindex="-1" autocomplete="off"></label>
+          </div>
+
+          <fieldset class="packages" <%- errors.package ? 'aria-describedby="err-package"' : '' %>>
+            <legend class="visually-hidden">Choose a package</legend>
+            <%- err('package') %>
+            <% products.forEach((p) => { const id = 'pkg-' + p.slug; %>
+            <div class="pkg<%= p.is_quote ? ' pkg--quote' : '' %>">
+              <input class="pkg__input" type="radio" name="package" id="<%= id %>" value="<%= p.slug %>" <%= selected === p.slug ? 'checked' : '' %> <%- p.is_quote ? 'data-quote' : '' %> required>
+              <label class="pkg__label" for="<%= id %>">
+                <span class="pkg__radio" aria-hidden="true"></span>
+                <span class="pkg__text">
+                  <span class="pkg__top"><span class="pkg__name"><%= p.name %></span><% if (fmtPrice(p)) { %><span class="visually-hidden"> — </span><span class="pkg__price"><%= fmtPrice(p) %></span><% } else if (p.is_quote) { %><span class="visually-hidden"> — </span><span class="pkg__price pkg__price--quote">Quote</span><% } %></span>
+                  <span class="pkg__summary"><%= p.is_quote ? 'Request a custom quote — signs, flyers, banners, magnets & more' : p.summary %></span>
+                </span>
+              </label>
+              <% if (!p.is_quote && p.includes && p.includes.length) { %>
+              <details class="pkg__details">
+                <summary>What's included<span class="visually-hidden"> in <%= p.name %></span></summary>
+                <% if (p.description) { %><p class="pkg__desc"><%= p.description %></p><% } %>
+                <ul><% p.includes.forEach((line) => { %><li><%= line %></li><% }) %></ul>
+              </details>
+              <% } %>
+            </div>
+            <% }) %>
+          </fieldset>
+
+          <div class="field quote-field" data-quote-field>
+            <label for="custom_request">What do you need printed? <span class="req">(required for quotes)</span></label>
+            <textarea id="custom_request" name="custom_request" rows="3" maxlength="2000" placeholder="e.g. 50 yard signs, 2 vinyl banners for my trailer, magnets for my truck" <%- inv('custom_request') %>><%= values.custom_request || '' %></textarea>
+            <%- err('custom_request') %>
+          </div>
+
+          <div class="field">
+            <label for="business_name">Business name</label>
+            <input id="business_name" name="business_name" type="text" autocomplete="organization" maxlength="120" required value="<%= values.business_name || '' %>" <%- inv('business_name') %>>
+            <%- err('business_name') %>
+          </div>
+          <div class="field">
+            <label for="contact_name">Your name</label>
+            <input id="contact_name" name="contact_name" type="text" autocomplete="name" autocapitalize="words" maxlength="100" required value="<%= values.contact_name || '' %>" <%- inv('contact_name') %>>
+            <%- err('contact_name') %>
+          </div>
+
+          <div class="field-group<%= errors.contact ? ' field-group--error' : '' %>" role="group" aria-labelledby="contact-legend">
+            <p class="field-group__label" id="contact-legend">Phone or email</p>
+            <p class="field-hint" id="contact-hint">Enter at least one. Most customers prefer text.</p>
+            <%- err('contact') %>
+            <div class="field-row">
+              <div class="field">
+                <label for="phone">Mobile phone</label>
+                <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="40" value="<%= values.phone || '' %>" <%- errors.phone ? inv('phone') : contactInvalid %>>
+                <%- err('phone') %>
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="<%= values.email || '' %>" <%- errors.email ? inv('email') : contactInvalid %>>
+                <%- err('email') %>
+              </div>
+            </div>
+          </div>
+
+          <div class="field field--zip">
+            <label for="shipping_zip">Shipping ZIP code</label>
+            <input id="shipping_zip" name="shipping_zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" maxlength="10" required value="<%= values.shipping_zip || '' %>" <%- inv('shipping_zip') %>>
+            <%- err('shipping_zip') %>
+          </div>
+
+          <div class="field">
+            <label for="files">Upload your logo <span class="opt">(optional)</span></label>
+            <div class="file-input">
+              <input id="files" name="files" type="file" accept="<%= accept %>" multiple data-file-input aria-describedby="files-hint<%= errors.files ? ' err-files' : '' %>">
+              <span class="file-input__btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 17h14v4H5v-4z" fill="currentColor"/></svg> Choose a file</span>
+              <span class="file-input__name" data-file-name aria-hidden="true">No file chosen</span>
+            </div>
+            <p class="field-hint" id="files-hint">PNG, JPG, WEBP, PDF or SVG · up to <%= maxMb %> MB each. No logo? No problem.</p>
+            <%- err('files') %>
+          </div>
+
+          <div class="field">
+            <label for="website">Business website or Facebook page <span class="opt">(optional)</span></label>
+            <input id="website" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="300" value="<%= values.website || '' %>" <%- inv('website') %>>
+            <%- err('website') %>
+          </div>
+
+          <div class="field">
+            <label for="notes">Details <span class="opt">(optional)</span></label>
+            <textarea id="notes" name="notes" rows="3" maxlength="3000" placeholder="Anything else? Services to list, colors, timeline…"><%= values.notes || '' %></textarea>
+          </div>
+
+          <button class="btn-submit" type="submit" data-submit>Submit Order Request</button>
+          <p class="order-card__note">We'll confirm your order and send you a design proof before payment.</p>
+        </form>
+      </div>
+      <div class="hero__aside">
+        <ul class="benefits" aria-label="What you get">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11L3 21zm14.5-17.5l2.5 2.5 1.5-1.5a1 1 0 000-1.4l-1.1-1.1a1 1 0 00-1.4 0L17.5 3.5z" fill="currentColor"/></svg><span>Design included</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M6 2h12v6H6V2zm-2 8h16a2 2 0 012 2v6h-4v4H6v-4H2v-6a2 2 0 012-2zm4 6v4h8v-4H8z" fill="currentColor"/></svg><span>Professional-quality printing</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M1 5h13v10H1V5zm14 3h4l4 4v3h-8V8zM5.5 19.5a2 2 0 100-4 2 2 0 000 4zm13 0a2 2 0 100-4 2 2 0 000 4z" fill="currentColor"/></svg><span>Shipped directly to you</span></li>
+        </ul>
+        <figure class="hero__photo">
+          <picture>
+            <source media="(min-width: 1000px)" type="image/webp" srcset="/img/print-products-example-618.webp 618w, /img/print-products-example-480.webp 480w" sizes="(min-width: 1240px) 560px, 46vw">
+            <source media="(min-width: 1000px)" type="image/jpeg" srcset="/img/print-products-example-618.jpg">
+            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="618" height="488" alt="Example print package: a yard sign, door hangers and business cards printed with matching contractor branding on a job site" decoding="async">
+          </picture>
+          <figcaption>Illustrative example with a fictional company name — not a customer.</figcaption>
+        </figure>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 class="section-title" id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="step"><span class="step__num" aria-hidden="true">1</span><div><h3 class="step__title">Tell us what you need</h3><p>Choose a print package or request something custom.</p></div></li>
+        <li class="step"><span class="step__num" aria-hidden="true">2</span><div><h3 class="step__title">We handle the design</h3><p>We'll create your artwork and send you a proof to approve.</p></div></li>
+        <li class="step"><span class="step__num" aria-hidden="true">3</span><div><h3 class="step__title">We print and deliver</h3><p>After approval and payment, your order is professionally printed and shipped directly to you.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <% if (settings.faq && settings.faq.length) { %>
+  <section class="faq" aria-labelledby="faq-title">
+    <div class="wrap wrap--narrow">
+      <h2 class="section-title" id="faq-title">Frequently asked questions</h2>
+      <div class="faq__list">
+        <% settings.faq.forEach((item) => { %>
+        <details class="faq__item">
+          <summary><h3 class="faq__q"><%= item.q %></h3></summary>
+          <div class="faq__a"><% String(item.a).split(/\n{2,}/).forEach((para) => { %><p><%= para %></p><% }) %></div>
+        </details>
+        <% }) %>
+      </div>
+      <% if (settings.shipping_info) { %><p class="faq__shipping"><%= settings.shipping_info %></p><% } %>
+    </div>
+  </section>
+  <% } %>
+</main>
+<%- include('../partials/site-footer') %>
+<script src="<%= assetUrl('/js/order.js') %>" defer></script>
+</body>
+</html>
