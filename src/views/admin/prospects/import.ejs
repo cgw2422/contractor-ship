@@ -1,0 +1,41 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Import prospects</h1></div>
+<%- include('_tabs') %>
+<section class="card">
+  <h2>Upload a CSV file</h2>
+  <p class="small">Export your list from Excel, Google Sheets, Google Maps scrapers you're licensed to use, or your old CRM as <strong>CSV</strong> with a header row. Up to 5,000 rows and 5 MB per file. You'll map the columns and review every row before anything is saved.</p>
+  <ul class="small">
+    <li>Importing <strong>never sends email</strong>. Imported prospects start as “New Prospect”.</li>
+    <li>Emails are validated, duplicates (in the file, among prospects and customers) are detected, and addresses on the suppression list are skipped.</li>
+    <li>Only import businesses you have a legitimate reason to contact. Do not import purchased email lists.</li>
+  </ul>
+  <form method="post" action="/admin/prospects/import?_csrf=<%= encodeURIComponent(csrf) %>" enctype="multipart/form-data" class="btn-row">
+    <label class="f">CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
+    <button class="btn btn--navy" type="submit">Upload &amp; map columns</button>
+  </form>
+</section>
+
+<section class="card card--flat">
+  <h2 class="card-pad">Import history</h2>
+  <div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th>File</th><th>Status</th><th class="num">Rows</th><th class="num">Added</th><th class="num">Updated</th><th class="num">Duplicates</th><th class="num">Invalid</th><th class="num">Suppressed</th><th>When</th></tr></thead>
+    <tbody>
+    <% if (!history.length) { %><tr><td colspan="9" class="muted">No imports yet.</td></tr><% } %>
+    <% history.forEach((i) => { %>
+      <tr>
+        <td data-label="File"><a class="rowlink" href="/admin/prospects/import/<%= i.id %>"><%= i.filename %></a><div class="small muted"><%= i.admin_name %></div></td>
+        <td data-label="Status"><span class="badge badge--<%= i.status === 'completed' ? 'ok' : i.status === 'pending' ? 'warn' : 'archived' %>"><%= i.status === 'pending' ? 'awaiting review' : i.status %></span></td>
+        <td data-label="Rows" class="num"><%= i.total_rows %></td>
+        <td data-label="Added" class="num"><%= i.imported_count %></td>
+        <td data-label="Updated" class="num"><%= i.updated_count %></td>
+        <td data-label="Duplicates" class="num"><%= i.duplicate_count %></td>
+        <td data-label="Invalid" class="num"><%= i.invalid_count %></td>
+        <td data-label="Suppressed" class="num"><%= i.suppressed_count %></td>
+        <td data-label="When"><%= fmtDateTime(i.completed_at || i.created_at) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../_foot') %>

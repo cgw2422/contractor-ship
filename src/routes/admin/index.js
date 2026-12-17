@@ -179,11 +179,31 @@ router.use(requireAdmin);
 router.use(security.requireCsrf);
 router.use((req, res, next) => { req.flash = (t, m) => flash(req, t, m); next(); });
 
+// Navigation badges & email status for every admin page
+router.use(async (req, res, next) => {
+  try {
+    const r = await db.one(`SELECT
+      (SELECT COALESCE(sum(unread_count),0) FROM email_threads WHERE archived_at IS NULL)::int AS unread,
+      (SELECT count(*) FROM email_accounts WHERE purpose = 'transactional' AND status = 'active')::int AS tx_accounts,
+      (SELECT count(*) FROM email_accounts WHERE status = 'error')::int AS account_errors`);
+    res.locals.navUnread = r.unread;
+    res.locals.accountErrors = r.account_errors;
+    res.locals.emailConfigured = res.locals.emailConfigured || r.tx_accounts > 0;
+    res.locals.isProd = config.isProd;
+    next();
+  } catch (e) { next(e); }
+});
+
 router.use('/', require('./dashboard'));
+router.use('/today', require('./today'));
+router.use('/inbox', require('./inbox'));
+router.use('/prospects', require('./prospects'));
+router.use('/campaigns', require('./campaigns'));
 router.use('/orders', require('./orders'));
 router.use('/customers', require('./customers'));
 router.use('/products', require('./products'));
 router.use('/suppliers', require('./suppliers'));
+router.use('/financials', require('./financials'));
 router.use('/reports', require('./reports'));
 router.use('/settings', require('./settings'));
 router.use('/files', require('./files'));

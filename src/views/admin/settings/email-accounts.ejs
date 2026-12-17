@@ -1,0 +1,52 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Email accounts</h1></div>
+<%- include('_tabs') %>
+<p class="sub">Connect the mailboxes you send from. <strong>Transactional</strong> accounts send order emails (proofs, payment requests, shipping). <strong>Outreach</strong> accounts send prospecting campaigns. Keep them separate so cold outreach can never affect order email deliverability. <strong>General</strong> accounts are for everyday correspondence from the inbox.</p>
+<% if (!dedicatedKey) { %><div class="note-box">Stored passwords and tokens are encrypted (AES-256-GCM) with a key derived from <code>SESSION_SECRET</code>. For independent key rotation, set <code>CREDENTIALS_ENCRYPTION_KEY</code> (see README).</div><% } %>
+
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Account</th><th>Purpose</th><th>Status</th><th>Sent (24h) / limit</th><th>Inbox sync</th><th>Last test</th></tr></thead>
+  <tbody>
+  <% if (!list.length) { %><tr><td colspan="6" class="muted">No email accounts connected yet. Order emails use the environment-variable provider (if configured) until a transactional account is connected.</td></tr><% } %>
+  <% list.forEach((a) => { %>
+    <tr>
+      <td data-label="Account"><a class="rowlink" href="/admin/settings/email-accounts/<%= a.id %>"><%= a.email %></a><div class="small muted"><%= a.from_name %> · <%= accounts.PRESETS[a.provider].label %><%= a.auth_type === 'oauth' ? ' (OAuth)' : '' %></div></td>
+      <td data-label="Purpose"><span class="badge badge--<%= a.purpose === 'outreach' ? 'new' : a.purpose === 'transactional' ? 'ok' : 'archived' %>"><%= a.purpose %></span></td>
+      <td data-label="Status"><span class="badge badge--<%= a.status === 'active' ? 'ok' : a.status === 'error' ? 'unpaid' : 'warn' %>"><%= a.status %></span><% if (a.last_error) { %><div class="small muted"><%= a.last_error.slice(0, 120) %></div><% } %></td>
+      <td data-label="Sent (24h)" class="num"><%= usage[a.id] %> / <%= accounts.effectiveDailyLimit(a) %></td>
+      <td data-label="Inbox sync"><%= a.sync_enabled ? (a.last_sync_status === 'ok' ? 'OK · ' + fmtDateTime(a.last_sync_at) : a.last_sync_status === 'error' ? 'Error' : a.last_sync_status) : 'Off' %><% if (a.last_sync_error) { %><div class="small muted"><%= a.last_sync_error.slice(0, 120) %></div><% } %></td>
+      <td data-label="Last test"><%= a.last_test_at ? (a.last_test_ok ? 'Passed' : 'Failed') + ' · ' + fmtDateTime(a.last_test_at) : 'Not tested' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+
+<section class="card">
+  <h2>Connect an account</h2>
+  <div class="connect-grid">
+    <div class="connect-option">
+      <h3>Google Workspace / Gmail</h3>
+      <% if (oauthReady.gmail) { %><p class="small">Sign in with Google (OAuth). Your password is never stored.</p><a class="btn btn--navy" href="/admin/settings/email-accounts/new?provider=gmail">Connect with Google</a>
+      <% } else { %><p class="small">OAuth isn't configured on the server yet (set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>; redirect URI <span class="mono"><%= redirect.gmail %></span>). You can connect now with a Google <strong>app password</strong>.</p><a class="btn" href="/admin/settings/email-accounts/new?provider=gmail">Connect with app password</a><% } %>
+    </div>
+    <div class="connect-option">
+      <h3>Microsoft 365 / Outlook</h3>
+      <% if (oauthReady.microsoft) { %><p class="small">Sign in with Microsoft (OAuth). Your password is never stored.</p><a class="btn btn--navy" href="/admin/settings/email-accounts/new?provider=microsoft">Connect with Microsoft</a>
+      <% } else { %><p class="small">OAuth isn't configured on the server yet (set <code>MICROSOFT_CLIENT_ID</code> / <code>MICROSOFT_CLIENT_SECRET</code>; redirect URI <span class="mono"><%= redirect.microsoft %></span>). App passwords work only if your tenant allows SMTP AUTH.</p><a class="btn" href="/admin/settings/email-accounts/new?provider=microsoft">Connect with app password</a><% } %>
+    </div>
+    <div class="connect-option">
+      <h3>Custom SMTP + IMAP</h3>
+      <p class="small">Any mail host (Zoho, Fastmail, cPanel, Amazon SES SMTP, etc.). IMAP is optional and enables reply sync.</p>
+      <a class="btn" href="/admin/settings/email-accounts/new?provider=smtp">Connect SMTP / IMAP</a>
+    </div>
+    <% if (mockAllowed) { %>
+    <div class="connect-option">
+      <h3>Test mailbox</h3>
+      <p class="small">Development only. Messages are stored locally and never delivered — safe for trying campaigns without emailing anyone.</p>
+      <a class="btn" href="/admin/settings/email-accounts/new?provider=mock">Add test mailbox</a>
+    </div>
+    <% } %>
+  </div>
+</section>
+<%- include('../_foot') %>

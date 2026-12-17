@@ -1,0 +1,106 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <h1>Inbox</h1>
+  <div class="actions">
+    <form method="post" action="/admin/inbox/sync-all" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Check for new mail</button></form>
+    <a class="btn btn--primary" href="/admin/inbox/compose">+ Compose</a>
+  </div>
+</div>
+<% if (!accts.length) { %>
+  <div class="warn-box">No mailboxes are connected yet. <a href="/admin/settings/email-accounts">Connect Gmail, Outlook or any SMTP/IMAP account</a> to send and receive email here.</div>
+<% } %>
+<%- include('_folders') %>
+
+<form method="get" class="card filters" action="/admin/inbox">
+  <input type="hidden" name="folder" value="<%= folder %>">
+  <label class="f">Search <input type="search" name="q" value="<%= q %>" placeholder="Name, email, subject or text"></label>
+  <% if (accts.length > 1) { %>
+  <label class="f">Mailbox <select name="account"><option value="">All mailboxes</option><% accts.forEach((a) => { %><option value="<%= a.id %>" <%= String(accountId) === String(a.id) ? 'selected' : '' %>><%= a.email %></option><% }) %></select></label>
+  <% } %>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Search</button><% if (q || accountId) { %><a class="btn" href="/admin/inbox?folder=<%= folder %>">Clear</a><% } %></div>
+</form>
+
+<% if (folder === 'drafts' || folder === 'scheduled') { %>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>To</th><th>Subject</th><th><%= folder === 'drafts' ? 'Saved' : 'Status' %></th><th>From</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= folder === 'drafts' ? 'No drafts.' : 'Nothing scheduled or waiting to send.' %></td></tr><% } %>
+  <% rows.forEach((m) => { %>
+    <tr>
+      <td data-label="To"><%= m.to_addresses || '(no recipient)' %><% if (m.prospect_name) { %><div class="small muted">Prospect: <%= m.prospect_name %></div><% } %><% if (m.campaign_name) { %><div class="small muted">Campaign: <%= m.campaign_name %></div><% } %></td>
+      <td data-label="Subject"><% if (m.thread_id && folder !== 'drafts') { %><a class="rowlink" href="/admin/inbox/<%= m.thread_id %>"><%= m.subject %></a><% } else { %><a class="rowlink" href="/admin/inbox/compose?draft=<%= m.id %>"><%= m.subject || '(no subject)' %></a><% } %><div class="small muted"><%= m.snippet %></div></td>
+      <td data-label="<%= folder === 'drafts' ? 'Saved' : 'Status' %>">
+        <% if (folder === 'drafts') { %><%= fmtDateTime(m.updated_at) %>
+        <% } else { %><span class="badge badge--<%= m.status === 'failed' ? 'unpaid' : m.status === 'sending' ? 'ok' : 'warn' %>"><%= m.status %></span>
+          <div class="small"><%= m.status === 'failed' ? m.last_error : (m.scheduled_at ? 'Due ' + fmtDateTime(m.scheduled_at) : '') %></div>
+          <% if (m.status !== 'failed' && m.last_error) { %><div class="small muted">Waiting: <%= m.last_error %></div><% } %>
+        <% } %>
+      </td>
+      <td data-label="From"><%= m.account_email || '—' %></td>
+      <td>
+        <div class="btn-row">
+        <% if (folder === 'drafts') { %>
+          <a class="btn btn--small" href="/admin/inbox/compose?draft=<%= m.id %>">Edit</a>
+          <form method="post" action="/admin/inbox/messages/<%= m.id %>/delete-draft" data-confirm="Delete this draft?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Delete</button></form>
+        <% } else { %>
+          <% if (m.status === 'failed') { %><form method="post" action="/admin/inbox/messages/<%= m.id %>/retry"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Retry</button></form><% } %>
+          <% if (m.status === 'scheduled' && m.kind !== 'outreach') { %><form method="post" action="/admin/inbox/messages/<%= m.id %>/send-now"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Send now</button></form><% } %>
+          <% if (m.status !== 'sending') { %><form method="post" action="/admin/inbox/messages/<%= m.id %>/cancel" data-confirm="Cancel this email? It will not be sent."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Cancel</button></form><% } %>
+        <% } %>
+        </div>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<% } else { %>
+<form method="post" action="/admin/inbox/bulk" id="bulk-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="return_to" value="/admin/inbox?folder=<%= folder %>">
+  <% if (rows.length) { %>
+  <div class="btn-row mb">
+    <% if (folder === 'archive') { %><button class="btn btn--small" name="bulk" value="unarchive" type="submit">Move to inbox</button><% } else { %><button class="btn btn--small" name="bulk" value="archive" type="submit">Archive selected</button><% } %>
+    <button class="btn btn--small" name="bulk" value="read" type="submit">Mark selected read</button>
+  </div>
+  <% } %>
+  <ul class="thread-list card card--flat">
+    <% if (!rows.length) { %><li class="thread-list__empty muted"><%= q ? 'No conversations match your search.' : folder === 'inbox' ? 'No conversations yet. Replies to your emails appear here automatically.' : 'Nothing here.' %></li><% } %>
+    <% rows.forEach((t) => { const last = t.last || {}; %>
+      <li class="thread-row<%= t.unread_count ? ' thread-row--unread' : '' %>">
+        <label class="thread-row__check"><input type="checkbox" name="ids" value="<%= t.id %>"><span class="visually-hidden">Select</span></label>
+        <a class="thread-row__link" href="/admin/inbox/<%= t.id %>">
+          <span class="thread-row__who"><%= t.prospect_name || t.customer_name || (last.direction === 'in' ? (last.from_name || last.from_address) : (t.participants[0] || '')) %><% if (t.message_count > 1) { %> <span class="muted">(<%= t.message_count %>)</span><% } %></span>
+          <span class="thread-row__subject"><%= t.subject || '(no subject)' %><% if (last.atts) { %> <span class="muted" title="Has attachments">📎</span><% } %></span>
+          <span class="thread-row__snippet muted"><%= last.direction === 'out' ? 'You: ' : '' %><%= last.snippet %></span>
+          <span class="thread-row__meta small">
+            <%= fmtDateTime(t.last_inbound_at || t.last_message_at) %>
+            <% if (t.prospect_name) { %> · <span class="badge badge--new"><%= c.STAGE_LABELS[t.prospect_stage] %></span><% } %>
+            <% if (t.customer_name && !t.prospect_name) { %> · <span class="badge badge--ok">Customer</span><% } %>
+            <% if (t.request_number) { %> · <%= t.request_number %><% } %>
+            <% if (last.kind && last.kind !== 'normal' && last.kind !== 'outreach' && last.kind !== 'transactional') { %> · <span class="badge badge--warn"><%= last.kind.replace('_', ' ') %></span><% } %>
+            <% if (accts.length > 1) { %> · <%= t.account_email %><% } %>
+          </span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+</form>
+<% } %>
+<% if (pages > 1) { %><nav class="pager"><% if (page > 1) { %><a class="btn" href="?folder=<%= folder %>&q=<%= encodeURIComponent(q) %>&account=<%= accountId %>&page=<%= page - 1 %>">← Newer</a><% } else { %><span></span><% } %><span class="sub">Page <%= page %> of <%= pages %></span><% if (page < pages) { %><a class="btn" href="?folder=<%= folder %>&q=<%= encodeURIComponent(q) %>&account=<%= accountId %>&page=<%= page + 1 %>">Older →</a><% } else { %><span></span><% } %></nav><% } %>
+
+<% if (mockAllowed && mockAccounts.length) { %>
+<details class="card mt">
+  <summary>Development: simulate an incoming email</summary>
+  <p class="small">Delivers a message to a test mailbox and syncs it, exactly like a real reply would arrive. Not available in production.</p>
+  <form method="post" action="/admin/inbox/simulate" class="form-grid form-grid--2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="f">To test mailbox <select name="account_id"><% mockAccounts.forEach((a) => { %><option value="<%= a.id %>"><%= a.email %></option><% }) %></select></label>
+    <label class="f">From <input type="email" name="from" placeholder="owner@example.com" required></label>
+    <label class="f span-all">Subject <input type="text" name="subject" value="Re: "></label>
+    <label class="f span-all">Body <textarea name="body" rows="3">Sounds interesting — what would 500 door hangers cost?</textarea></label>
+    <div><button class="btn" type="submit">Deliver test email</button></div>
+  </form>
+</details>
+<% } %>
+<%- include('../_foot') %>

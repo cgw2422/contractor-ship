@@ -1,0 +1,63 @@
+<%- include('_head') %>
+<div class="page-head"><h1>Today</h1><span class="sub"><%= fmtDate(today) %></span></div>
+<% if (paused) { %><div class="warn-box">All outreach is paused. <a href="/admin/settings/outreach">Review</a></div><% } %>
+<% if (!readiness.ready && !paused) { %><div class="note-box">Outreach email isn't set up yet: <% readiness.problems.forEach((p, i) => { %><a href="<%= p.href %>"><%= p.msg %></a><%= i < readiness.problems.length - 1 ? ' · ' : '' %><% }) %></div><% } %>
+<% if (failed) { %><div class="warn-box"><%= failed %> email(s) failed to send this week. <a href="/admin/inbox?folder=scheduled">Review</a></div><% } %>
+
+<div class="stats">
+  <a class="stat stat--link" href="/admin/today/work/new"><div class="stat__label">New prospects to contact</div><div class="stat__value"><%= counts.new %></div></a>
+  <a class="stat stat--link" href="/admin/today/work/followups"><div class="stat__label">Follow-ups due</div><div class="stat__value"><%= counts.followups %></div><% if (overdue) { %><div class="stat__note"><%= overdue %> overdue</div><% } %></a>
+  <a class="stat stat--link" href="/admin/inbox?folder=unread"><div class="stat__label">Unread replies</div><div class="stat__value"><%= unread.length %><%= unread.length === 10 ? '+' : '' %></div></a>
+  <a class="stat stat--link" href="/admin/today/work/interested"><div class="stat__label">Replied &amp; interested</div><div class="stat__value"><%= counts.interested %></div></a>
+  <a class="stat stat--link" href="/admin/inbox?folder=scheduled"><div class="stat__label">Emails going out today</div><div class="stat__value"><%= scheduled.n %></div><div class="stat__note"><%= scheduled.outreach %> outreach</div></a>
+  <a class="stat stat--link" href="/admin/orders?status=new"><div class="stat__label">Quotes / orders to handle</div><div class="stat__value"><%= quotes.length %> / <%= orders.length %></div></a>
+</div>
+
+<%- include('_goals') %>
+
+<div class="grid grid--2">
+  <section class="card">
+    <div class="page-head"><h2 class="mb0">Unread replies</h2><a class="btn btn--small" href="/admin/inbox?folder=unread">Inbox</a></div>
+    <% if (!unread.length) { %><p class="muted mb0">You're caught up.</p><% } %>
+    <ul class="plain-list">
+      <% unread.forEach((t) => { %><li><a href="/admin/inbox/<%= t.id %>"><strong><%= t.prospect_name || t.customer_name || t.who %></strong> — <%= t.subject %></a><div class="small muted"><%= t.snippet %> · <%= fmtDateTime(t.last_inbound_at) %></div></li><% }) %>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="page-head"><h2 class="mb0">Follow-ups due</h2><% if (counts.followups) { %><a class="btn btn--small btn--primary" href="/admin/today/work/followups">Work through (<%= counts.followups %>)</a><% } %></div>
+    <% if (!followups.length) { %><p class="muted mb0">No follow-ups due.</p><% } %>
+    <ul class="plain-list">
+      <% followups.forEach((p) => { %><li><a href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a> <span class="small <%= p.next_follow_up_at < today ? 'due' : 'muted' %>">· <%= p.next_follow_up_at < today ? 'overdue since ' : 'due ' %><%= fmtDate(p.next_follow_up_at) %></span><div class="small muted"><%= c.STAGE_LABELS[p.stage] %><%= p.phone ? ' · ' + p.phone : '' %></div></li><% }) %>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="page-head"><h2 class="mb0">Replied &amp; interested</h2><% if (counts.interested) { %><a class="btn btn--small btn--primary" href="/admin/today/work/interested">Work through</a><% } %></div>
+    <% if (!interested.length) { %><p class="muted mb0">No warm leads waiting.</p><% } %>
+    <ul class="plain-list">
+      <% interested.forEach((p) => { %><li><a href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a> <span class="badge badge--stage-<%= p.stage %>"><%= c.STAGE_LABELS[p.stage] %></span><div class="small muted">since <%= fmtDate(p.stage_changed_at) %></div></li><% }) %>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="page-head"><h2 class="mb0">New prospects to contact</h2><% if (counts.new) { %><a class="btn btn--small btn--primary" href="/admin/today/work/new">Work through (<%= counts.new %>)</a><% } %></div>
+    <% if (!newOnes.length) { %><p class="muted mb0">No new prospects. <a href="/admin/prospects/new">Add</a> or <a href="/admin/prospects/import">import</a> some.</p><% } %>
+    <ul class="plain-list">
+      <% newOnes.forEach((p) => { %><li><a href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a><div class="small muted"><%= [p.industry, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') %></div></li><% }) %>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Quotes awaiting action</h2>
+    <% if (!quotes.length) { %><p class="muted mb0">None.</p><% } %>
+    <ul class="plain-list"><% quotes.forEach((o) => { %><li><a href="/admin/orders/<%= o.id %>"><%= o.request_number %></a> — <%= o.business_name %> <span class="small muted">· <%= c.STATUS_LABELS[o.status] %> · <%= fmtDate(o.created_at) %></span></li><% }) %></ul>
+  </section>
+
+  <section class="card">
+    <h2>Orders awaiting action</h2>
+    <% if (!orders.length) { %><p class="muted mb0">None.</p><% } %>
+    <ul class="plain-list"><% orders.forEach((o) => { %><li><a href="/admin/orders/<%= o.id %>"><%= o.request_number %></a> — <%= o.business_name %> <span class="small muted">· <%= c.STATUS_LABELS[o.status] %> · <%= c.PAYMENT_LABELS[o.payment_status] %></span></li><% }) %></ul>
+  </section>
+</div>
+<%- include('_foot') %>

@@ -1,0 +1,39 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= d.draft_id ? 'Edit draft' : 'New email' %></h1><a class="btn" href="/admin/inbox">← Inbox</a></div>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+<% if (Object.keys(errors).length) { %><div class="a-flash a-flash--error" role="alert">Please fix the highlighted fields.</div><% } %>
+<% if (!accts.length) { %><div class="warn-box">Connect a mailbox under <a href="/admin/settings/email-accounts">Settings → Email accounts</a> before sending. You can still save drafts.</div><% } %>
+<form method="post" action="/admin/inbox/compose?_csrf=<%= encodeURIComponent(csrf) %>" enctype="multipart/form-data" class="card form-grid" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (d.draft_id) { %><input type="hidden" name="draft_id" value="<%= d.draft_id %>"><% } %>
+  <% if (d.prospect_id) { %><input type="hidden" name="prospect_id" value="<%= d.prospect_id %>"><% } %>
+  <% if (d.customer_id) { %><input type="hidden" name="customer_id" value="<%= d.customer_id %>"><% } %>
+  <% if (d.order_id) { %><input type="hidden" name="order_id" value="<%= d.order_id %>"><% } %>
+  <% if (links.prospect || links.customer || links.order) { %>
+    <p class="small mb0">Linked to:
+      <% if (links.prospect) { %><a href="/admin/prospects/<%= links.prospect.id %>">prospect <%= links.prospect.business_name %></a><% } %>
+      <% if (links.customer) { %> <a href="/admin/customers/<%= links.customer.id %>">customer <%= links.customer.business_name %></a><% } %>
+      <% if (links.order) { %> <a href="/admin/orders/<%= links.order.id %>">order <%= links.order.request_number %></a><% } %>
+    </p>
+  <% } %>
+  <label class="f">From
+    <select name="account_id"><option value="">Choose a mailbox</option><% accts.forEach((a) => { %><option value="<%= a.id %>" <%= String(d.account_id) === String(a.id) ? 'selected' : '' %>><%= a.from_name ? a.from_name + ' — ' : '' %><%= a.email %> (<%= a.purpose %><%= a.status !== 'active' ? ', ' + a.status : '' %>)</option><% }) %></select><%- err('account_id') %>
+  </label>
+  <label class="f">To <input type="text" name="to" value="<%= d.to %>" autocomplete="off" placeholder="name@example.com"><%- err('to') %></label>
+  <label class="f">Cc <span class="hint">(optional)</span><input type="text" name="cc" value="<%= d.cc %>" autocomplete="off"></label>
+  <label class="f">Subject <input type="text" name="subject" value="<%= d.subject %>" maxlength="300"><%- err('subject') %></label>
+  <label class="f">Message <span class="hint">(plain text; your account signature is added automatically)</span><textarea name="body" rows="12"><%= d.body %></textarea><%- err('body') %></label>
+  <label class="f">Attachments <span class="hint">(PNG, JPG, WEBP or PDF, up to 10 MB each)</span><input type="file" name="attachments" multiple accept=".png,.jpg,.jpeg,.webp,.pdf"><%- err('attachments') %></label>
+  <p class="hint mb0">For prospecting emails use a prospect's “Email” action or a campaign, which add the required unsubscribe link and mailing address.</p>
+  <fieldset><legend>Send</legend>
+    <div class="btn-row">
+      <button class="btn btn--navy" type="submit" name="action" value="send">Send now</button>
+      <button class="btn" type="submit" name="action" value="draft" formnovalidate>Save draft</button>
+    </div>
+    <div class="btn-row mt">
+      <label class="f">Or schedule for (<%= tzName %>) <input type="datetime-local" name="send_at" value="<%= d.send_at %>"><%- err('send_at') %></label>
+      <button class="btn" type="submit" name="action" value="schedule">Schedule</button>
+    </div>
+  </fieldset>
+</form>
+<%- include('../_foot') %>

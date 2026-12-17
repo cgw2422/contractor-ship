@@ -1,0 +1,28 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Email send log</h1></div>
+<%- include('_tabs') %>
+<p class="sub">Audit trail of every outbound send, failure, bounce, unsubscribe, suppression, pause and campaign change.</p>
+<form method="get" class="card filters" action="/admin/settings/email-log">
+  <label class="f">Search <input type="search" name="q" value="<%= q %>" placeholder="recipient or detail"></label>
+  <label class="f">Event <select name="event"><option value="">All events</option><% events.forEach((e) => { %><option value="<%= e %>" <%= event === e ? 'selected' : '' %>><%= e.replace(/_/g, ' ') %></option><% }) %></select></label>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button><a class="btn" href="/admin/settings/email-log">Reset</a></div>
+</form>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>When</th><th>Event</th><th>Recipient</th><th>Account</th><th>Campaign</th><th>Detail</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="muted">Nothing logged<%= q || event ? ' for this filter' : ' yet' %>.</td></tr><% } %>
+  <% rows.forEach((r) => { %>
+    <tr>
+      <td data-label="When"><%= fmtDateTime(r.created_at) %></td>
+      <td data-label="Event"><span class="badge badge--<%= /fail|bounce|complaint|error/.test(r.event) ? 'unpaid' : /sent|resumed|activated/.test(r.event) ? 'ok' : 'archived' %>"><%= r.event.replace(/_/g, ' ') %></span></td>
+      <td data-label="Recipient"><% if (r.thread_id) { %><a href="/admin/inbox/<%= r.thread_id %>"><%= r.recipient %></a><% } else { %><%= r.recipient %><% } %></td>
+      <td data-label="Account"><%= r.account_email %></td>
+      <td data-label="Campaign"><% if (r.campaign_id) { %><a href="/admin/campaigns/<%= r.campaign_id %>"><%= r.campaign_name %></a><% } %></td>
+      <td data-label="Detail"><%= r.detail %><%= r.admin_name ? ' — ' + r.admin_name : '' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<nav class="pager"><% if (page > 1) { %><a class="btn" href="?q=<%= encodeURIComponent(q) %>&event=<%= encodeURIComponent(event) %>&page=<%= page - 1 %>">← Newer</a><% } else { %><span></span><% } %><span class="sub">Page <%= page %></span><% if (rows.length === 100) { %><a class="btn" href="?q=<%= encodeURIComponent(q) %>&event=<%= encodeURIComponent(event) %>&page=<%= page + 1 %>">Older →</a><% } else { %><span></span><% } %></nav>
+<%- include('../_foot') %>

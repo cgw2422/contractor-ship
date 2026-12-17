@@ -1,24 +1,43 @@
 'use strict';
+// Outreach & sales analytics: replies, orders, revenue and profit by campaign, industry, location and date range.
 const express = require('express');
+const db = require('../../db/pool');
+const v = require('../../lib/validate');
 const reports = require('../../lib/reports');
-const money = require('../../lib/money');
-const C = require('../../lib/constants');
+const analytics = require('../../lib/analytics');
+const { getSettings } = require('../../lib/settings');
 const { toCsv } = require('../../lib/csv');
+const H = require('./_crm');
 
 const router = express.Router();
 
 router.get('/', async (req, res, next) => {
   try {
     const period = reports.resolvePeriod(req.query.period || 'month', req.query.from, req.query.to);
-    const [r, goal] = await Promise.all([reports.profitReport(period), reports.goalProgress(res.locals.settings.annual_profit_goal_cents)]);
+    const filters = {
+      period, campaignId: H.isId(req.query.campaign) ? req.query.campaign : '', industry: v.oneLine(req.query.industry, 80),
+      state: v.oneLine(req.query.state, 30).toUpperCase(), city: v.oneLine(req.query.city, 80),
+    };
+    const by = ['campaign', 'industry', 'state'].includes(req.query.by) ? req.query.by : 'campaign';
+    const [m, rows, campaigns, settings, states] = await Promise.all([
+      analytics.outreachReport(filters),
+      analytics.breakdown(period, by),
+      db.many(`SELECT id, name FROM campaigns ORDER BY id DESC LIMIT 100`),
+      getSettings(),
+      db.many(`SELECT DISTINCT upper(state) AS s FROM prospects WHERE state <> '' ORDER BY 1`),
+    ]);
     if (req.query.format === 'csv') {
-      const d = (x) => (x === null || x === undefined ? '' : money.centsToInput(x));
-      const rows = [['Request', 'Business', 'Paid date', 'Status', 'Net sales', 'Supplier cost', 'Supplier cost is estimate', 'Design', 'Processing', 'Other', 'Gross profit', 'Margin %']];
-      for (const { order: o, fin } of r.recognized) rows.push([o.request_number, o.business_name, new Date(o.paid_at).toISOString().slice(0, 10), C.STATUS_LABELS[o.status], d(fin.netSales), d(fin.supplierCost), fin.usingEstimate ? 'yes' : 'no', d(fin.byCat.design), d(fin.byCat.payment_processing), d(fin.byCat.other), d(fin.grossProfit), fin.margin ?? '']);
-      res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="cps-profit-${period.from}-to-${period.to}.csv"`);
-      return res.send('\uFEFF' + toCsv(rows));
+      res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="outreach-by-${by}-${period.from}-to-${period.to}.csv"`);
+      return res.send('\uFEFF' + toCsv([
+        [by, 'Prospects added', 'Emails sent', 'Prospects contacted', 'Replies', 'Reply rate %', 'Positive', 'Unsubscribes', 'Bounces', 'Quotes requested', 'Orders', 'Customers', 'Revenue', 'Gross profit'],
+        ...rows.map((r) => [r.label, r.m.prospects_added, r.m.emails_sent, r.m.prospects_contacted, r.m.replies, r.m.reply_rate ?? '', r.m.positive, r.m.unsubscribes, r.m.bounces,
+          r.m.quotes_requested, r.m.orders_generated, r.m.customers_acquired, (r.m.revenue / 100).toFixed(2), (r.m.gross_profit / 100).toFixed(2)]),
+      ]));
     }
-    res.render('admin/reports', { title: 'Profit', period, periods: reports.PERIODS, r, goal });
+    res.render('admin/reports', {
+      title: 'Reports', period, periods: reports.PERIODS, m, rows, by, filters, campaigns, industries: settings.prospect_industries, states: states.map((x) => x.s),
+      tracking: settings.outreach_track_opens || settings.outreach_track_clicks,
+    });
   } catch (e) { next(e); }
 });
 

@@ -1,0 +1,39 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Add prospects</h1><a class="btn" href="/admin/campaigns/<%= camp.id %>">← <%= camp.name %></a></div>
+<p class="sub">Only eligible prospects are listed: they have an email, aren't suppressed, aren't in another active campaign, and aren't Replied, Interested, Customer, Not Interested or Do Not Contact.</p>
+<form method="get" class="card filters">
+  <label class="f">Industry <select name="industry"><option value="">Any</option><% industries.forEach((i) => { %><option <%= f.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+  <label class="f">City <input type="text" name="city" value="<%= f.city %>"></label>
+  <label class="f">State <input type="text" name="state" value="<%= f.state %>" maxlength="30"></label>
+  <label class="f">Tag <select name="tag"><option value="">Any</option><% tags.forEach((t) => { %><option <%= f.tag === t ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+  <label class="f">Stage <select name="stage"><option value="ready_new">New or Ready</option><option value="ready" <%= f.stage === 'ready' ? 'selected' : '' %>>Ready for Outreach</option><option value="new" <%= f.stage === 'new' ? 'selected' : '' %>>New Prospect</option><option value="contacted" <%= f.stage === 'contacted' ? 'selected' : '' %>>Contacted</option><option value="any" <%= f.stage === 'any' ? 'selected' : '' %>>Any eligible</option></select></label>
+  <label class="check"><input type="checkbox" name="contacted" value="never" <%= f.contacted ? 'checked' : '' %>> Never contacted</label>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button></div>
+</form>
+<form method="post" action="/admin/campaigns/<%= camp.id %>/add">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card card--flat"><div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th><label class="check"><input type="checkbox" data-check-all="ids"> <span class="visually-hidden">Select all</span></label></th><th>Business</th><th>Contact</th><th>Industry / location</th><th>Stage</th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="5" class="muted">No eligible prospects match. <a href="/admin/prospects/import">Import</a> or <a href="/admin/prospects/new">add prospects</a> first.</td></tr><% } %>
+    <% rows.forEach((p) => { %>
+      <tr>
+        <td><label class="check"><input type="checkbox" name="ids" value="<%= p.id %>"><span class="visually-hidden">Select <%= p.business_name %></span></label></td>
+        <td data-label="Business"><a href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a></td>
+        <td data-label="Contact"><%= p.contact_name %><div class="small muted"><%= p.email %></div></td>
+        <td data-label="Industry"><%= p.industry %><div class="small muted"><%= [p.city, p.state].filter(Boolean).join(', ') %></div></td>
+        <td data-label="Stage"><%= c.STAGE_LABELS[p.stage] %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div></div>
+  <% if (rows.length) { %>
+  <div class="card btn-row">
+    <label class="check"><input type="checkbox" name="mark_ready" value="1" checked> Move “New” prospects to “Ready for Outreach”</label>
+    <button class="btn btn--navy" type="submit">Add selected to campaign</button>
+    <span class="small muted"><%= camp.status === 'active' ? 'They will start receiving step 1 in the next sending window.' : 'Nothing is sent until the campaign is activated.' %></span>
+  </div>
+  <% } %>
+</form>
+<%- include('../_foot') %>

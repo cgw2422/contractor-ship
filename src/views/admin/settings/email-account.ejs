@@ -1,0 +1,80 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <div><h1><%= a.id ? a.email : 'Connect ' + accounts.PRESETS[a.provider].label %></h1><% if (a.id) { %><p class="sub mb0"><%= accounts.PRESETS[a.provider].label %><%= a.auth_type === 'oauth' ? ' · OAuth' : a.auth_type === 'password' ? ' · password (encrypted)' : '' %></p><% } %></div>
+  <a class="btn" href="/admin/settings/email-accounts">← Email accounts</a>
+</div>
+<% if (errors.form) { %><div class="a-flash a-flash--error" role="alert"><%= errors.form %></div><% } %>
+<% if (Object.keys(errors).length && !errors.form) { %><div class="a-flash a-flash--error" role="alert">Please fix the highlighted fields.</div><% } %>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+
+<% if (a.id) { %>
+<div class="stats">
+  <div class="stat"><div class="stat__label">Status</div><div class="stat__value"><%= a.status %></div><% if (a.last_error) { %><div class="stat__note"><%= a.last_error %></div><% } %></div>
+  <div class="stat"><div class="stat__label">Sent last 24h</div><div class="stat__value"><%= locals.used || 0 %> / <%= accounts.effectiveDailyLimit(a) %></div></div>
+  <div class="stat"><div class="stat__label">Queued</div><div class="stat__value"><%= locals.queued || 0 %></div></div>
+  <div class="stat"><div class="stat__label">Inbox sync</div><div class="stat__value"><%= a.sync_enabled ? a.last_sync_status : 'off' %></div><div class="stat__note"><%= a.last_sync_at ? fmtDateTime(a.last_sync_at) : '' %> <%= a.last_sync_error %></div></div>
+</div>
+<div class="btn-row mb">
+  <form method="post" action="/admin/settings/email-accounts/<%= a.id %>/test"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Test connection</button></form>
+  <% if (a.sync_enabled) { %><form method="post" action="/admin/settings/email-accounts/<%= a.id %>/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Sync inbox now</button></form><% } %>
+  <form method="post" action="/admin/settings/email-accounts/<%= a.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= a.status === 'paused' ? 'active' : 'paused' %>"><button class="btn" type="submit"><%= a.status === 'paused' ? 'Resume sending' : a.status === 'error' ? 'Mark fixed & resume' : 'Pause sending' %></button></form>
+  <% if (a.auth_type === 'oauth') { %><form method="post" action="/admin/settings/email-accounts/<%= a.id %>/reconnect"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Reconnect (sign in again)</button></form><% } %>
+</div>
+<% if (a.last_test_message) { %><p class="note-box">Last test (<%= fmtDateTime(a.last_test_at) %>): <%= a.last_test_message %></p><% } %>
+<% } %>
+
+<form method="post" action="/admin/settings/email-accounts<%= a.id ? '/' + a.id : '' %>" class="card form-grid form-grid--2" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="provider" value="<%= a.provider %>">
+  <h2 class="span-all">Account</h2>
+  <% if (!a.id && (a.provider === 'gmail' || a.provider === 'microsoft')) { %>
+    <fieldset class="span-all"><legend>Sign-in method</legend>
+      <label class="check"><input type="radio" name="auth_type" value="oauth" <%= a.auth_type === 'oauth' ? 'checked' : '' %> <%= oauthReady ? '' : 'disabled' %>> Sign in with <%= a.provider === 'gmail' ? 'Google' : 'Microsoft' %> (OAuth — recommended)<%= oauthReady ? '' : ' — not configured on the server' %></label>
+      <label class="check"><input type="radio" name="auth_type" value="password" <%= a.auth_type === 'password' ? 'checked' : '' %>> App password (SMTP/IMAP)</label>
+    </fieldset>
+  <% } %>
+  <label class="f">Email address <input type="email" name="email" value="<%= a.email %>" <%= a.id && a.auth_type === 'oauth' ? 'readonly' : '' %> autocomplete="off"><%- err('email') %><span class="hint"><%= !a.id && a.auth_type === 'oauth' ? 'Optional — confirmed when you sign in.' : '' %></span></label>
+  <label class="f">Sender name <span class="hint">(shown as “From”; must be accurate)</span><input type="text" name="from_name" value="<%= a.from_name %>" placeholder="Cody at Contractor Print Supply"><%- err('from_name') %></label>
+  <label class="f">Account purpose
+    <select name="purpose"><% Object.entries(purposes).forEach(([k, label]) => { %><option value="<%= k %>" <%= a.purpose === k ? 'selected' : '' %>><%= label %></option><% }) %></select>
+  </label>
+  <label class="f">Daily sending limit <span class="hint">(provider cap <%= accounts.PROVIDER_DAILY_CAP[a.provider] %>; outreach max <%= accounts.OUTREACH_DAILY_CAP %>, recommended ≤ <%= accounts.OUTREACH_RECOMMENDED %>)</span><input type="number" name="daily_limit" min="0" max="10000" value="<%= a.daily_limit %>"><%- err('daily_limit') %></label>
+  <label class="f span-all">Email signature <span class="hint">(added to emails you send from this account)</span><textarea name="signature" rows="3"><%= a.signature %></textarea></label>
+
+  <fieldset class="span-all"><legend>Sending schedule (<%= tzName %>) — applies to campaign emails</legend>
+    <div class="btn-row"><% weekdays.forEach((d, i) => { %><label class="check"><input type="checkbox" name="send_days" value="<%= i %>" <%= (a.send_days || []).includes(i) ? 'checked' : '' %>> <%= d %></label><% }) %></div><%- err('send_days') %>
+    <div class="form-grid form-grid--3 mt">
+      <label class="f">From hour (0–23)<input type="number" name="send_start_hour" min="0" max="23" value="<%= a.send_start_hour %>"></label>
+      <label class="f">Until hour (1–24)<input type="number" name="send_end_hour" min="1" max="24" value="<%= a.send_end_hour %>"><%- err('send_end_hour') %></label>
+      <label class="f">Seconds between outreach emails<input type="number" name="min_interval_seconds" min="0" max="3600" value="<%= a.min_interval_seconds %>"></label>
+    </div>
+  </fieldset>
+
+  <% if (a.provider !== 'mock' && !(a.id && a.auth_type === 'oauth')) { %>
+  <fieldset class="span-all server-fields"><legend>Server settings <%= a.provider === 'smtp' ? '' : '(app password only)' %></legend>
+    <div class="form-grid form-grid--3">
+      <label class="f">SMTP server<input type="text" name="smtp_host" value="<%= a.smtp_host %>" placeholder="smtp.example.com"><%- err('smtp_host') %></label>
+      <label class="f">SMTP port<input type="number" name="smtp_port" value="<%= a.smtp_port %>"></label>
+      <label class="check"><input type="checkbox" name="smtp_secure" value="1" <%= a.smtp_secure ? 'checked' : '' %>> Implicit TLS (port 465)</label>
+      <label class="f">IMAP server <span class="hint">(optional, for replies)</span><input type="text" name="imap_host" value="<%= a.imap_host %>" placeholder="imap.example.com"></label>
+      <label class="f">IMAP port<input type="number" name="imap_port" value="<%= a.imap_port %>"></label>
+      <label class="check"><input type="checkbox" name="imap_secure" value="1" <%= a.imap_secure ? 'checked' : '' %>> IMAP over TLS</label>
+      <label class="f">Username <span class="hint">(if different from the email)</span><input type="text" name="username" value="<%= a.username %>" autocomplete="off"></label>
+      <label class="f">Password / app password <span class="hint"><%= a.id ? '(leave blank to keep the saved one)' : '' %></span><input type="password" name="password" value="" autocomplete="new-password"><%- err('password') %></label>
+    </div>
+    <p class="hint">Passwords are encrypted before they're stored and are never shown again.</p>
+  </fieldset>
+  <% } %>
+  <label class="check span-all"><input type="checkbox" name="sync_enabled" value="1" <%= a.sync_enabled ? 'checked' : '' %>> Sync incoming mail (replies) into the dashboard inbox</label>
+  <label class="f">Mailbox folder to sync<input type="text" name="imap_mailbox" value="<%= a.imap_mailbox || 'INBOX' %>"></label>
+  <div class="span-all btn-row"><button class="btn btn--navy" type="submit"><%= a.id ? 'Save account' : (a.auth_type === 'oauth' ? 'Continue to sign in' : 'Connect & test') %></button></div>
+</form>
+
+<% if (a.id) { %>
+<section class="card">
+  <h2>Disconnect</h2>
+  <p class="small">Removes the stored credentials and cancels anything queued from this account. Conversations stay in the inbox.</p>
+  <form method="post" action="/admin/settings/email-accounts/<%= a.id %>/delete" data-confirm="Disconnect <%= a.email %>? Queued emails from it will be cancelled."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--danger" type="submit">Disconnect account</button></form>
+</section>
+<% } %>
+<%- include('../_foot') %>

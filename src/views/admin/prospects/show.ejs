@@ -1,0 +1,145 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <div>
+    <h1><%= p.business_name %></h1>
+    <p class="sub mb0"><span class="badge badge--stage-<%= p.stage %>"><%= c.STAGE_LABELS[p.stage] %></span>
+      <%= [p.industry, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') %>
+      <% if (p.archived_at) { %> · <span class="badge badge--archived">Archived</span><% } %>
+      <% if (p.outreach_paused) { %> · <span class="badge badge--warn">Outreach paused</span><% } %></p>
+  </div>
+  <div class="actions"><a class="btn" href="/admin/prospects">← Prospects</a><a class="btn" href="/admin/prospects/<%= p.id %>/edit">Edit</a></div>
+</div>
+<% if (suppression) { %><div class="warn-box"><strong><%= p.email %></strong> is on the suppression list (<%= c.SUPPRESSION_REASONS[suppression.reason] || suppression.reason %>, <%= fmtDate(suppression.created_at) %>). No outreach will be sent.</div><% } %>
+<% if (customer) { %><div class="note-box">Converted to customer <a href="/admin/customers/<%= customer.id %>"><%= customer.business_name %></a><%= p.converted_at ? ' on ' + fmtDate(p.converted_at) : '' %>. Email history is shared with the customer profile.</div><% } %>
+
+<nav class="quick-actions" aria-label="Quick actions">
+  <% if (p.email && !suppression && p.stage !== 'do_not_contact') { %><a class="btn btn--primary" href="/admin/prospects/<%= p.id %>/email">✉ Email</a><% } %>
+  <% if (p.phone) { %><a class="btn" href="tel:<%= p.phone.replace(/[^\d+]/g, '') %>">📞 Call</a><% } %>
+  <% if (sms) { %><a class="btn" href="<%= sms %>">💬 Text</a><% } %>
+  <% if (p.website) { %><a class="btn" href="<%= p.website %>" target="_blank" rel="noopener noreferrer">Website</a><% } %>
+  <% if (p.facebook) { %><a class="btn" href="<%= /^https?:/.test(p.facebook) ? p.facebook : 'https://' + p.facebook %>" target="_blank" rel="noopener noreferrer">Facebook</a><% } %>
+  <% if (p.stage !== 'customer') { %><form method="post" action="/admin/prospects/<%= p.id %>/convert" class="inline" data-confirm="Convert <%= p.business_name %> to a customer? Outreach stops and history moves to the customer profile."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Convert to customer</button></form><% } %>
+</nav>
+
+<div class="grid grid--order">
+<div>
+  <section class="card">
+    <h2>Log activity</h2>
+    <form method="post" action="/admin/prospects/<%= p.id %>/log" class="form-grid form-grid--2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f">Type <select name="type"><option value="note">Note</option><option value="call">Call</option><option value="text">Text message</option><option value="conversation">In-person conversation</option><option value="email_external">Email sent elsewhere</option></select></label>
+      <label class="f">Outcome <span class="hint">(optional)</span><input type="text" name="outcome" list="outcomes"></label>
+      <datalist id="outcomes"><option value="Left voicemail"><option value="No answer"><option value="Talked — interested"><option value="Talked — not now"><option value="Wrong number"><option value="Asked for quote"></datalist>
+      <label class="f span-all">Details <textarea name="message" rows="3"></textarea></label>
+      <label class="check"><input type="checkbox" name="meaningful" value="1"> Meaningful sales conversation</label>
+      <% if (p.next_follow_up_at) { %><label class="check"><input type="checkbox" name="follow_up_done" value="1"> This completes the scheduled follow-up</label><% } %>
+      <div class="span-all"><button class="btn btn--navy" type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <% if (queue.length) { %>
+  <section class="card">
+    <h2>Scheduled &amp; queued email</h2>
+    <ul class="plain-list">
+      <% queue.forEach((m) => { %><li><a href="/admin/inbox/<%= m.thread_id %>"><%= m.subject %></a> — <span class="badge badge--<%= m.status === 'failed' ? 'unpaid' : 'warn' %>"><%= m.status %></span> <%= m.scheduled_at ? fmtDateTime(m.scheduled_at) : '' %> <span class="small muted"><%= m.last_error %></span>
+        <% if (m.status !== 'sending') { %><form method="post" action="/admin/inbox/messages/<%= m.id %>/cancel" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="/admin/prospects/<%= p.id %>"><button class="link-btn" type="submit">Cancel</button></form><% } %></li><% }) %>
+    </ul>
+  </section>
+  <% } %>
+
+  <section class="card">
+    <h2>Conversations</h2>
+    <% if (!threads.length) { %><p class="muted mb0">No emails yet.</p><% } else { %>
+    <ul class="plain-list">
+      <% threads.forEach((t) => { %><li><a href="/admin/inbox/<%= t.id %>"><%= t.subject || '(no subject)' %></a> <span class="small muted">· <%= t.message_count %> message<%= t.message_count === 1 ? '' : 's' %> · <%= fmtDateTime(t.last_message_at) %><%= t.unread_count ? ' · ' + t.unread_count + ' unread' : '' %></span><div class="small muted"><%= t.snippet %></div></li><% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <ol class="timeline">
+      <% activity.forEach((a) => { %>
+        <li><span class="when"><%= fmtDateTime(a.created_at) %></span> <strong class="small"><%= a.type.replace(/_/g, ' ') %></strong><% if (a.data && a.data.meaningful) { %> <span class="badge badge--ok">conversation</span><% } %> — <%= a.message %><% if (a.admin_name) { %> <span class="small muted">(<%= a.admin_name %>)</span><% } %></li>
+      <% }) %>
+    </ol>
+  </section>
+</div>
+
+<aside>
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="kv">
+      <dt>Contact</dt><dd><%= p.contact_name || '—' %></dd>
+      <dt>Email</dt><dd><%= p.email || '—' %></dd>
+      <dt>Phone</dt><dd><%= p.phone || '—' %></dd>
+      <dt>Website</dt><dd><%= p.website || '—' %></dd>
+      <dt>Lead source</dt><dd><%= p.lead_source || '—' %></dd>
+      <dt>Added</dt><dd><%= fmtDate(p.created_at) %></dd>
+      <dt>Last contacted</dt><dd><%= p.last_contacted_at ? fmtDateTime(p.last_contacted_at) : 'Never' %></dd>
+      <% if (p.tags.length) { %><dt>Tags</dt><dd><% p.tags.forEach((t) => { %><a class="tag" href="/admin/prospects?tag=<%= encodeURIComponent(t) %>"><%= t %></a><% }) %></dd><% } %>
+      <% Object.entries(p.custom_fields || {}).forEach(([k, val]) => { %><dt><%= k %></dt><dd><%= val %></dd><% }) %>
+    </dl>
+    <% if (p.notes) { %><div class="pre small mt"><%= p.notes %></div><% } %>
+  </section>
+
+  <section class="card">
+    <h2>Stage</h2>
+    <form method="post" action="/admin/prospects/<%= p.id %>/stage" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="f"><span class="visually-hidden">Stage</span><select name="stage"><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>" <%= s === p.stage ? 'selected' : '' %>><%= c.STAGE_LABELS[s] %></option><% }) %></select></label>
+      <button class="btn btn--small" type="submit">Change stage</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Follow-up</h2>
+    <p class="mb0"><%= p.next_follow_up_at ? 'Scheduled for ' + fmtDate(p.next_follow_up_at) : 'None scheduled' %><% if (p.next_follow_up_at && p.next_follow_up_at <= today) { %> <span class="badge badge--warn">Due</span><% } %></p>
+    <form method="post" action="/admin/prospects/<%= p.id %>/follow-up" class="form-grid mt">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="btn-row"><% [1, 3, 7, 14].forEach((d) => { %><button class="btn btn--small" type="submit" name="in_days" value="<%= d %>">+<%= d %>d</button><% }) %></div>
+      <label class="f">Or date <input type="date" name="date"></label>
+      <label class="f">Note <input type="text" name="note"></label>
+      <div class="btn-row"><button class="btn btn--small" type="submit">Set follow-up</button>
+      <% if (p.next_follow_up_at) { %><button class="btn btn--small" type="submit" name="done" value="1">Mark done</button><% } %></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Outreach</h2>
+    <% if (!enrollments.length) { %><p class="small muted">Not in any campaign.</p><% } %>
+    <ul class="plain-list">
+      <% enrollments.forEach((e) => { %><li><a href="/admin/campaigns/<%= e.campaign_id %>"><%= e.campaign_name %></a> — <%= e.status %><%= e.status === 'stopped' && e.stop_reason ? ' (' + (stopLabels[e.stop_reason] || e.stop_reason) + ')' : '' %>
+        <div class="small muted">Step <%= e.current_step %> of <%= e.steps %><%= e.next_step_due_at && e.status === 'active' ? ' · next due ' + fmtDateTime(e.next_step_due_at) : '' %></div></li><% }) %>
+    </ul>
+    <div class="btn-row">
+      <% if (enrollments.some((e) => ['active', 'paused'].includes(e.status)) || p.outreach_paused) { %>
+        <form method="post" action="/admin/prospects/<%= p.id %>/outreach"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="<%= p.outreach_paused ? 'resume' : 'pause' %>"><button class="btn btn--small" type="submit"><%= p.outreach_paused ? 'Resume outreach' : 'Pause outreach' %></button></form>
+        <form method="post" action="/admin/prospects/<%= p.id %>/outreach" data-confirm="Stop all sequences for this prospect?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="stop"><button class="btn btn--small" type="submit">Stop sequences</button></form>
+      <% } %>
+    </div>
+    <% if (campaigns.length && p.email && !suppression && !c.NO_OUTREACH_STAGES.includes(p.stage)) { %>
+    <form method="post" action="/admin/prospects/<%= p.id %>/outreach" class="btn-row mt">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="enroll">
+      <label class="f">Add to campaign <select name="campaign_id"><% campaigns.forEach((cp) => { %><option value="<%= cp.id %>"><%= cp.name %> (<%= cp.status %>)</option><% }) %></select></label>
+      <button class="btn btn--small" type="submit">Add</button>
+    </form>
+    <% } %>
+    <% if (p.stage !== 'do_not_contact') { %>
+    <form method="post" action="/admin/prospects/<%= p.id %>/suppress" class="mt" data-confirm="Mark <%= p.business_name %> as Do Not Contact and add their email to the suppression list?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small btn--danger" type="submit">Do not contact</button></form>
+    <% } %>
+  </section>
+
+  <% if (orders.length) { %>
+  <section class="card">
+    <h2>Orders</h2>
+    <ul class="plain-list"><% orders.forEach((o) => { %><li><a href="/admin/orders/<%= o.id %>"><%= o.request_number %></a> — <%= c.STATUS_LABELS[o.status] || o.status %> · <%= c.PAYMENT_LABELS[o.payment_status] || o.payment_status %></li><% }) %></ul>
+  </section>
+  <% } %>
+
+  <section class="card">
+    <form method="post" action="/admin/prospects/<%= p.id %>/archive"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= p.archived_at ? '0' : '1' %>"><button class="btn btn--small" type="submit"><%= p.archived_at ? 'Restore from archive' : 'Archive prospect' %></button></form>
+  </section>
+</aside>
+</div>
+<%- include('../_foot') %>

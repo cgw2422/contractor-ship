@@ -1,0 +1,18 @@
+<form method="get" class="card filters" action="<%= action %>">
+  <label class="f">Search <input type="search" name="q" value="<%= f.q %>" placeholder="Business, contact, email, phone"></label>
+  <% if (action === '/admin/prospects') { %>
+  <label class="f">Stage <select name="stage"><option value="">All stages</option><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>" <%= f.stage === s ? 'selected' : '' %>><%= c.STAGE_LABELS[s] %></option><% }) %></select></label>
+  <% } %>
+  <label class="f">Industry <select name="industry"><option value="">All industries</option><% opts.industries.forEach((i) => { %><option <%= f.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+  <label class="f">State <select name="state"><option value="">All</option><% opts.states.forEach((s) => { %><option <%= f.state === s ? 'selected' : '' %>><%= s %></option><% }) %></select></label>
+  <label class="f">City <input type="text" name="city" value="<%= f.city %>"></label>
+  <label class="f">Tag <select name="tag"><option value="">Any tag</option><% opts.tags.forEach((t) => { %><option value="<%= t.t %>" <%= f.tag === t.t ? 'selected' : '' %>><%= t.t %> (<%= t.n %>)</option><% }) %></select></label>
+  <label class="f">Last contacted <select name="contacted"><option value="">Any time</option><option value="never" <%= f.contacted === 'never' ? 'selected' : '' %>>Never</option><option value="7" <%= f.contacted === '7' ? 'selected' : '' %>>Last 7 days</option><option value="30" <%= f.contacted === '30' ? 'selected' : '' %>>Last 30 days</option><option value="older30" <%= f.contacted === 'older30' ? 'selected' : '' %>>More than 30 days ago</option></select></label>
+  <label class="f">Follow-up <select name="follow_up"><option value="">Any</option><option value="due" <%= f.follow_up === 'due' ? 'selected' : '' %>>Due or overdue</option><option value="week" <%= f.follow_up === 'week' ? 'selected' : '' %>>Due within 7 days</option><option value="none" <%= f.follow_up === 'none' ? 'selected' : '' %>>None scheduled</option></select></label>
+  <% if (action === '/admin/prospects') { %>
+  <label class="f">Sort <select name="sort"><option value="recent">Newest first</option><option value="name" <%= f.sort === 'name' ? 'selected' : '' %>>Business name</option><option value="follow_up" <%= f.sort === 'follow_up' ? 'selected' : '' %>>Next follow-up</option><option value="last_contact" <%= f.sort === 'last_contact' ? 'selected' : '' %>>Last contacted</option><option value="stage" <%= f.sort === 'stage' ? 'selected' : '' %>>Stage</option></select></label>
+  <label class="check"><input type="checkbox" name="has_email" value="1" <%= f.has_email ? 'checked' : '' %>> Has email</label>
+  <label class="check"><input type="checkbox" name="archived" value="1" <%= f.archived ? 'checked' : '' %>> Archived</label>
+  <% } %>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button><a class="btn" href="<%= action %>">Reset</a></div>
+</form>

@@ -1,0 +1,48 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Email <%= p.business_name %></h1><a class="btn" href="/admin/prospects/<%= p.id %>">← Back</a></div>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+<% if (errors.form) { %><div class="a-flash a-flash--error" role="alert"><%= errors.form %></div><% } %>
+<% if (!readiness.ready) { %>
+  <div class="warn-box"><strong>Before outreach can be sent:</strong><ul class="mb0"><% readiness.problems.forEach((pr) => { %><li><a href="<%= pr.href %>"><%= pr.msg %></a></li><% }) %></ul>You can still write and preview the email.</div>
+<% } %>
+<% if (suppression || p.stage === 'do_not_contact') { %><div class="warn-box">This prospect can't be emailed: <%= suppression ? 'their address is on the suppression list' : 'they are marked Do Not Contact' %>.</div><% } %>
+<% if (!p.email) { %><div class="warn-box">This prospect has no email address. <a href="/admin/prospects/<%= p.id %>/edit">Add one</a>.</div><% } %>
+
+<div class="grid grid--2">
+<form method="post" action="/admin/prospects/<%= p.id %>/email" class="card form-grid" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="f">Template
+    <select name="template_id" data-template-select><option value="">— Write your own —</option><% templates.forEach((t) => { %><option value="<%= t.id %>" <%= tpl && tpl.id === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %></select>
+  </label>
+  <noscript><p class="hint">Choose a template, then press “Preview” to load it.</p></noscript>
+  <label class="f">From <select name="account_id"><% accts.forEach((a) => { %><option value="<%= a.id %>" <%= account && account.id === a.id ? 'selected' : '' %>><%= a.from_name %> &lt;<%= a.email %>&gt; (<%= a.purpose %>)</option><% }) %></select><%- err('account_id') %></label>
+  <p class="small mb0">To: <strong><%= p.contact_name ? p.contact_name + ' <' + p.email + '>' : p.email %></strong></p>
+  <label class="f">Subject <input type="text" name="subject" value="<%= subject %>" maxlength="300" data-template-subject><%- err('subject') %></label>
+  <label class="f">Message <textarea name="body" rows="12" data-template-body><%= body %></textarea><%- err('body') %></label>
+  <details class="small"><summary>Personalization variables</summary>
+    <p>Use <span class="mono">{{first_name}}</span> or with your own fallback <span class="mono">{{first_name|there}}</span>. Missing fields fall back naturally.</p>
+    <ul class="plain-list"><% Object.entries(variables).forEach(([k, val]) => { %><li><span class="mono">{{<%= k %>}}</span> — <%= val.label %><%= val.fallback ? ' (fallback “' + val.fallback + '”)' : '' %></li><% }) %></ul>
+  </details>
+  <div class="btn-row">
+    <button class="btn" type="submit" name="action" value="preview">Preview</button>
+    <button class="btn btn--navy" type="submit" name="action" value="send" <%= !readiness.ready || suppression || !p.email || p.stage === 'do_not_contact' ? 'disabled' : '' %>>Send</button>
+  </div>
+  <div class="btn-row">
+    <label class="f">Or schedule <input type="datetime-local" name="send_at" value="<%= typeof sendAt !== 'undefined' ? sendAt : '' %>"><%- err('send_at') %></label>
+    <button class="btn" type="submit" name="action" value="schedule" <%= !readiness.ready || suppression || !p.email || p.stage === 'do_not_contact' ? 'disabled' : '' %>>Schedule</button>
+  </div>
+  <p class="hint mb0">Sent individually from your mailbox as plain text. The compliance footer (identification, mailing address and unsubscribe link) is added automatically.</p>
+</form>
+
+<section class="card">
+  <h2>Preview</h2>
+  <% if (!preview) { %><p class="muted">Choose a template or write a message, then press Preview.</p><% } else { %>
+    <dl class="kv"><dt>From</dt><dd><%= preview.from %></dd><dt>To</dt><dd><%= preview.to %></dd><dt>Subject</dt><dd><strong><%= preview.subject %></strong></dd></dl>
+    <div class="pre email-preview"><%= preview.body %></div>
+    <% if (unknown.length) { %><p class="field-error">Unknown variables: <%= unknown.map((u) => '{{' + u + '}}').join(', ') %></p><% } %>
+    <p class="hint">The unsubscribe link shown is an example; each email gets its own link.</p>
+  <% } %>
+</section>
+</div>
+<script type="application/json" id="template-data"><%- JSON.stringify(templates.map((t) => ({ id: String(t.id), subject: t.subject, body: t.body }))).replace(/</g, '\\u003c') %></script>
+<%- include('../_foot') %>

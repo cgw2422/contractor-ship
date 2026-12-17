@@ -1,0 +1,127 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <div><h1 class="thread-title"><%= t.subject || '(no subject)' %></h1>
+    <p class="sub mb0"><%= t.account_email %><% if (t.archived_at) { %> · <span class="badge badge--archived">Archived</span><% } %></p></div>
+  <div class="actions">
+    <a class="btn" href="/admin/inbox">← Inbox</a>
+    <form method="post" action="/admin/inbox/<%= t.id %>/archive" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= t.archived_at ? '0' : '1' %>"><button class="btn" type="submit"><%= t.archived_at ? 'Move to inbox' : 'Archive' %></button></form>
+    <% if (t.has_inbound) { %><form method="post" action="/admin/inbox/<%= t.id %>/unread" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Mark unread</button></form><% } %>
+  </div>
+</div>
+
+<div class="grid grid--order">
+<div>
+  <% if (suppression) { %><div class="warn-box"><strong><%= suppression.address %></strong> is on the suppression list (<%= c.SUPPRESSION_REASONS[suppression.reason] || suppression.reason %>). No outreach or campaign emails will be sent to them. Personal replies to their questions are still allowed<%= ['bounce', 'complaint'].includes(suppression.reason) ? ', except to bounced or complaining addresses' : '' %>.</div><% } %>
+  <% messages.forEach((m, i) => { const isLast = i === messages.length - 1; %>
+  <article class="card msg msg--<%= m.direction %>" id="m<%= m.id %>">
+    <header class="msg__head">
+      <div>
+        <strong><%= m.direction === 'in' ? (m.from_name || m.from_address) : 'You' %></strong>
+        <span class="small muted">&lt;<%= m.from_address %>&gt;</span>
+        <div class="small muted">To: <%= m.to_addresses %><%= m.cc_addresses ? ' · Cc: ' + m.cc_addresses : '' %></div>
+      </div>
+      <div class="small right">
+        <%= fmtDateTime(m.sent_at || m.received_at || m.scheduled_at || m.created_at) %>
+        <div>
+          <% if (m.kind === 'outreach') { %><span class="badge badge--new">Outreach<%= m.campaign_name ? ' · ' + m.campaign_name + (m.step_no ? ' step ' + m.step_no : '') : '' %></span><% } %>
+          <% if (m.kind === 'transactional') { %><span class="badge badge--ok">Order email</span><% } %>
+          <% if (['bounce', 'complaint', 'auto_reply'].includes(m.kind)) { %><span class="badge badge--warn"><%= m.kind.replace('_', ' ') %></span><% } %>
+          <% if (m.auto_flags.includes('opt_out_detected')) { %><span class="badge badge--unpaid">Opt-out request</span><% } %>
+          <% if (m.direction === 'out' && m.status !== 'sent') { %><span class="badge badge--<%= m.status === 'failed' ? 'unpaid' : m.status === 'cancelled' ? 'cancelled' : 'warn' %>"><%= m.status %></span><% } %>
+          <% if (m.bounced_at) { %><span class="badge badge--unpaid">Bounced</span><% } %>
+          <% if (m.opened_at) { %><span class="badge badge--archived">Opened</span><% } %>
+        </div>
+      </div>
+    </header>
+    <% if (m.last_error && m.status !== 'sent') { %><p class="small warn-box"><%= m.last_error %></p><% } %>
+    <% if (isLast || m.direction === 'in' || messages.length <= 3) { %>
+      <div class="pre msg__body"><%= m.body_text %></div>
+    <% } else { %>
+      <details><summary class="small"><%= m.snippet %></summary><div class="pre msg__body"><%= m.body_text %></div></details>
+    <% } %>
+    <% if ((attByMsg[m.id] || []).length) { %>
+      <ul class="msg__atts"><% attByMsg[m.id].forEach((a) => { %><li><a href="/admin/files/<%= a.id %>">📎 <%= a.original_name %></a> <span class="small muted">(<%= Math.max(1, Math.round(a.size_bytes / 1024)) %> KB)</span></li><% }) %></ul>
+    <% } %>
+    <div class="btn-row msg__actions">
+      <% if (m.direction === 'out' && ['scheduled', 'queued', 'failed'].includes(m.status)) { %>
+        <% if (m.status === 'failed') { %><form method="post" action="/admin/inbox/messages/<%= m.id %>/retry"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="/admin/inbox/<%= t.id %>"><button class="btn btn--small" type="submit">Retry</button></form><% } %>
+        <form method="post" action="/admin/inbox/messages/<%= m.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="/admin/inbox/<%= t.id %>"><button class="btn btn--small" type="submit">Cancel</button></form>
+      <% } %>
+      <% if (['sent', 'received'].includes(m.status)) { %><a class="btn btn--small" href="?forward=<%= m.id %>#reply">Forward</a><% } %>
+    </div>
+  </article>
+  <% }) %>
+
+  <section class="card" id="reply">
+    <h2><%= lastAny ? 'Reply' : 'Send' %></h2>
+    <% if (!accts.length) { %><p class="warn-box">Connect a mailbox under <a href="/admin/settings/email-accounts">Settings → Email accounts</a> to reply from here.</p><% } else { %>
+    <form method="post" action="/admin/inbox/<%= t.id %>/reply?_csrf=<%= encodeURIComponent(csrf) %>" enctype="multipart/form-data" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="message_id" value="<%= forwardId || (lastIn || lastAny || {}).id %>">
+      <% if (forwardId) { %><p class="small mb0">Forwarding the message from <%= fmtDateTime((messages.find((m) => String(m.id) === String(forwardId)) || {}).created_at) %>. <a href="/admin/inbox/<%= t.id %>#reply">Reply instead</a></p><% } %>
+      <fieldset><legend>Type</legend><div class="btn-row">
+        <label class="check"><input type="radio" name="mode" value="reply" <%= forwardId ? '' : 'checked' %>> Reply</label>
+        <label class="check"><input type="radio" name="mode" value="reply_all"> Reply all</label>
+        <label class="check"><input type="radio" name="mode" value="forward" <%= forwardId ? 'checked' : '' %>> Forward</label>
+      </div></fieldset>
+      <label class="f">From <select name="account_id"><% accts.forEach((a) => { %><option value="<%= a.id %>" <%= String(a.id) === String(replyAccount) ? 'selected' : '' %>><%= a.email %> (<%= a.purpose %>)</option><% }) %></select></label>
+      <label class="f">To <span class="hint">(leave blank to reply to the sender; required for forwards)</span><input type="text" name="to" value="" autocomplete="off"></label>
+      <label class="f">Cc <span class="hint">(optional; for “reply all” add the other people here)</span><input type="text" name="cc" value="<%= (lastIn && lastIn.cc_addresses) || '' %>" autocomplete="off"></label>
+      <label class="f">Message <textarea name="body" rows="8"></textarea></label>
+      <label class="check"><input type="checkbox" name="include_quote" value="1" checked> Quote the previous message</label>
+      <label class="check"><input type="checkbox" name="include_attachments" value="1" <%= forwardId ? 'checked' : '' %>> Include original attachments (forward)</label>
+      <label class="f">Attachments <input type="file" name="attachments" multiple accept=".png,.jpg,.jpeg,.webp,.pdf"></label>
+      <div class="btn-row">
+        <button class="btn btn--navy" type="submit" name="action" value="send">Send</button>
+        <label class="f">or schedule <input type="datetime-local" name="send_at"></label>
+        <button class="btn" type="submit" name="action" value="schedule">Schedule</button>
+      </div>
+    </form>
+    <% } %>
+  </section>
+</div>
+
+<aside>
+  <section class="card">
+    <h2>Linked records</h2>
+    <dl class="kv">
+      <dt>Prospect</dt><dd><% if (t.prospect_id) { %><a href="/admin/prospects/<%= t.prospect_id %>"><%= t.prospect_name %></a> <span class="badge badge--new"><%= c.STAGE_LABELS[t.prospect_stage] %></span><% } else { %>—<% } %></dd>
+      <dt>Customer</dt><dd><% if (t.customer_id) { %><a href="/admin/customers/<%= t.customer_id %>"><%= t.customer_name %></a><% } else { %>—<% } %></dd>
+      <dt>Order</dt><dd><% if (t.order_id) { %><a href="/admin/orders/<%= t.order_id %>"><%= t.request_number %></a><% } else { %>—<% } %></dd>
+    </dl>
+    <% if (t.prospect_id && !['customer', 'do_not_contact'].includes(t.prospect_stage)) { %>
+      <form method="post" action="/admin/prospects/<%= t.prospect_id %>/stage" class="btn-row mt">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="/admin/inbox/<%= t.id %>">
+        <label class="f">Move to stage <select name="stage"><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>" <%= s === t.prospect_stage ? 'selected' : '' %>><%= c.STAGE_LABELS[s] %></option><% }) %></select></label>
+        <button class="btn btn--small" type="submit">Update</button>
+      </form>
+    <% } %>
+    <% if (!t.prospect_id && lastIn) { %>
+      <a class="btn btn--small mt" href="/admin/prospects/new?email=<%= encodeURIComponent(lastIn.from_address) %>&contact_name=<%= encodeURIComponent(lastIn.from_name) %>">Create prospect from sender</a>
+    <% } %>
+    <details class="mt">
+      <summary class="small">Change links</summary>
+      <form method="post" action="/admin/inbox/<%= t.id %>/link" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="f">Prospect # <input type="text" name="prospect" value="<%= t.prospect_id || '' %>" inputmode="numeric"></label>
+        <label class="f">Customer # <input type="text" name="customer" value="<%= t.customer_id || '' %>" inputmode="numeric"></label>
+        <label class="f">Order (e.g. CPS-1042) <input type="text" name="order" value="<%= t.request_number || '' %>"></label>
+        <button class="btn btn--small" type="submit">Save links</button>
+      </form>
+    </details>
+  </section>
+  <% if (mockAllowed && t.account_id && accts.some((a) => String(a.id) === String(t.account_id) && a.provider === 'mock') && (t.participants || []).length) { %>
+  <details class="card">
+    <summary>Development: simulate a reply</summary>
+    <form method="post" action="/admin/inbox/simulate" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="account_id" value="<%= t.account_id %>"><input type="hidden" name="thread_id" value="<%= t.id %>"><input type="hidden" name="return_to" value="/admin/inbox/<%= t.id %>">
+      <label class="f">From <input type="email" name="from" value="<%= t.participants[0] %>"></label>
+      <input type="hidden" name="subject" value="Re: <%= t.subject %>">
+      <label class="f">Body <textarea name="body" rows="3">Thanks for reaching out. Can you send me pricing for 1,000 door hangers?</textarea></label>
+      <button class="btn btn--small" type="submit">Deliver reply</button>
+    </form>
+  </details>
+  <% } %>
+</aside>
+</div>
+<%- include('../_foot') %>

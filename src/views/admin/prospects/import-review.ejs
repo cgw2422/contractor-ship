@@ -1,0 +1,80 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Import: <%= imp.filename %></h1><a class="btn" href="/admin/prospects/import">← Imports</a></div>
+<% const LABELS = { valid: 'Ready to import', invalid: 'Invalid', duplicate: 'Already exists', duplicate_file: 'Duplicate in file', suppressed: 'Do not contact' }; %>
+<% if (imp.status === 'completed') { %>
+  <section class="card">
+    <h2>Completed <%= fmtDateTime(imp.completed_at) %></h2>
+    <div class="stats">
+      <div class="stat"><div class="stat__label">Added</div><div class="stat__value"><%= imp.imported_count %></div></div>
+      <div class="stat"><div class="stat__label">Existing updated</div><div class="stat__value"><%= imp.updated_count %></div></div>
+      <div class="stat"><div class="stat__label">Duplicates</div><div class="stat__value"><%= imp.duplicate_count %></div></div>
+      <div class="stat"><div class="stat__label">Invalid</div><div class="stat__value"><%= imp.invalid_count %></div></div>
+      <div class="stat"><div class="stat__label">Suppressed</div><div class="stat__value"><%= imp.suppressed_count %></div></div>
+    </div>
+    <p class="small">No emails were sent. <a href="/admin/prospects?source=<%= encodeURIComponent(imp.lead_source) %>">View imported prospects</a></p>
+    <% if ((imp.report || []).length) { %>
+      <a class="btn" href="/admin/prospects/import/<%= imp.id %>/report.csv">Download skipped-rows report (CSV)</a>
+      <div class="table-wrap mt"><table class="t t--stack"><thead><tr><th>Row</th><th>Result</th><th>Business</th><th>Reason</th></tr></thead><tbody>
+        <% imp.report.slice(0, 200).forEach((r) => { %><tr><td data-label="Row"><%= r.row %></td><td data-label="Result"><%= LABELS[r.status] || r.status %></td><td data-label="Business"><%= r.business_name %> <span class="small muted"><%= r.email %></span></td><td data-label="Reason"><%= (r.reasons || []).join('; ') %></td></tr><% }) %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+<% } else if (imp.status === 'cancelled') { %>
+  <div class="note-box">This import was cancelled. Nothing was added.</div>
+<% } else { %>
+  <form method="post" action="/admin/prospects/import/<%= imp.id %>/map" class="card form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2>1. Match columns</h2>
+    <p class="small mb0"><%= imp.total_rows %> data rows found. Match each field to a column in your file (we guessed where we could).</p>
+    <div class="form-grid form-grid--3">
+      <% fields.forEach((fld) => { const cur = imp.mapping[fld.key]; %>
+        <label class="f"><%= fld.label %><%= fld.key === 'business_name' ? ' *' : '' %>
+          <select name="map_<%= fld.key %>"><option value="">— not in file —</option><% imp.headers.forEach((h, i) => { %><option value="<%= i %>" <%= cur === i ? 'selected' : '' %>><%= h %><%= imp.rows[0] && imp.rows[0][i] ? ' (e.g. ' + String(imp.rows[0][i]).slice(0, 30) + ')' : '' %></option><% }) %></select>
+        </label>
+      <% }) %>
+    </div>
+    <h2>2. Defaults for every row</h2>
+    <div class="form-grid form-grid--3">
+      <label class="f">Industry (when the file has none) <select name="default_industry"><option value="">—</option><% industries.forEach((i) => { %><option <%= imp.default_industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+      <label class="f">Add tags <span class="hint">(comma separated)</span><input type="text" name="tags" value="<%= (imp.tags || []).join(', ') %>"></label>
+      <label class="f">Lead source <input type="text" name="lead_source" value="<%= imp.lead_source %>" list="lead-sources"></label>
+      <datalist id="lead-sources"><% (leadSources || []).forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
+    </div>
+    <fieldset><legend>When a row matches an existing prospect</legend>
+      <label class="check"><input type="radio" name="duplicate_mode" value="skip" <%= imp.duplicate_mode !== 'fill' ? 'checked' : '' %>> Skip it</label>
+      <label class="check"><input type="radio" name="duplicate_mode" value="fill" <%= imp.duplicate_mode === 'fill' ? 'checked' : '' %>> Fill in blank fields on the existing prospect (never overwrites)</label>
+    </fieldset>
+    <div><button class="btn" type="submit">Update preview</button></div>
+  </form>
+
+  <section class="card" id="preview">
+    <h2>3. Review</h2>
+    <% if (!hasBusiness) { %><div class="warn-box">Map the <strong>Business name</strong> column to continue.</div><% } %>
+    <div class="stage-chips">
+      <a class="chip<%= !filter ? ' chip--on' : '' %>" href="?#preview">All <span class="muted"><%= analysis.results.length %></span></a>
+      <% Object.entries(analysis.counts).forEach(([k, n]) => { %><a class="chip<%= filter === k ? ' chip--on' : '' %>" href="?show=<%= k %>#preview"><%= LABELS[k] %> <span class="muted"><%= n %></span></a><% }) %>
+    </div>
+    <div class="table-wrap"><table class="t t--stack">
+      <thead><tr><th>Row</th><th>Result</th><th>Business</th><th>Contact</th><th>Email</th><th>Industry / location</th><th>Notes</th></tr></thead>
+      <tbody>
+      <% const shown = analysis.results.filter((r) => !filter || r.status === filter); shown.slice(0, 300).forEach((r) => { %>
+        <tr>
+          <td data-label="Row"><%= r.row %></td>
+          <td data-label="Result"><span class="badge badge--<%= r.status === 'valid' ? 'ok' : r.status === 'invalid' ? 'unpaid' : 'warn' %>"><%= LABELS[r.status] %></span></td>
+          <td data-label="Business"><%= r.data.business_name || '—' %></td>
+          <td data-label="Contact"><%= r.data.contact_name %><div class="small muted"><%= r.data.phone %></div></td>
+          <td data-label="Email"><%= r.data.email %></td>
+          <td data-label="Industry"><%= r.data.industry %><div class="small muted"><%= [r.data.city, r.data.state].filter(Boolean).join(', ') %></div></td>
+          <td data-label="Notes" class="small"><%= r.reasons.join('; ') %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% if (shown.length > 300) { %><p class="small muted">Showing the first 300 of <%= shown.length %> rows.</p><% } %>
+    <div class="btn-row mt">
+      <form method="post" action="/admin/prospects/import/<%= imp.id %>/commit" data-confirm="Import <%= analysis.counts.valid %> prospect(s)? No emails will be sent."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--navy" type="submit" <%= hasBusiness && (analysis.counts.valid || (imp.duplicate_mode === 'fill' && analysis.counts.duplicate)) ? '' : 'disabled' %>>Import <%= analysis.counts.valid %> prospect<%= analysis.counts.valid === 1 ? '' : 's' %></button></form>
+      <form method="post" action="/admin/prospects/import/<%= imp.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Cancel import</button></form>
+    </div>
+  </section>
+<% } %>
+<%- include('../_foot') %>

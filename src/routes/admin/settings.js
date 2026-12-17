@@ -10,6 +10,7 @@ const email = require('../../lib/email');
 const { getSettings, saveSettings, DEFAULT_FAQ, DEFAULT_EMAIL_TEMPLATES, DEFAULT_SMS_TEMPLATES } = require('../../lib/settings');
 
 const router = express.Router();
+router.use('/', require('./email-settings'));
 
 function envStatus() {
   return {

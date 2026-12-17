@@ -1,0 +1,29 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= t.id ? t.name : 'New template' %></h1><a class="btn" href="/admin/campaigns/templates">← Templates</a></div>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+<% if (Object.keys(errors).length) { %><div class="a-flash a-flash--error" role="alert">Please fix the highlighted fields.</div><% } %>
+<div class="grid grid--2">
+<form method="post" action="/admin/campaigns/templates/<%= t.id || 'new' %>" class="card form-grid" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="f">Name <input type="text" name="name" value="<%= t.name %>"><%- err('name') %></label>
+  <label class="f">Type <select name="category"><option value="introduction" <%= t.category === 'introduction' ? 'selected' : '' %>>Introduction</option><option value="follow_up" <%= t.category === 'follow_up' ? 'selected' : '' %>>Follow-up</option><option value="other" <%= t.category === 'other' ? 'selected' : '' %>>Other</option></select></label>
+  <label class="f">Subject <span class="hint">(keep it honest — it must reflect the message)</span><input type="text" name="subject" value="<%= t.subject %>" maxlength="300"><%- err('subject') %></label>
+  <label class="f">Message <span class="hint">(plain text)</span><textarea name="body" rows="14"><%= t.body %></textarea><%- err('body') %></label>
+  <label class="f">Preview with prospect # <span class="hint">(optional; blank uses a sample)</span><input type="text" name="preview_prospect" inputmode="numeric" value="<%= t.preview_prospect || '' %>"></label>
+  <div class="btn-row"><button class="btn" type="submit" name="action" value="preview">Preview</button><button class="btn btn--navy" type="submit" name="action" value="save">Save template</button></div>
+  <details class="small"><summary>Variables</summary>
+    <p>Write <span class="mono">{{first_name}}</span>, or set your own fallback: <span class="mono">{{first_name|there}}</span>.</p>
+    <ul class="plain-list"><% Object.entries(variables).forEach(([k, val]) => { %><li><span class="mono">{{<%= k %>}}</span> — <%= val.label %><%= val.fallback ? ' (if missing: “' + val.fallback + '”)' : '' %></li><% }) %></ul>
+  </details>
+</form>
+<section class="card">
+  <h2>Preview</h2>
+  <% if (preview) { %>
+    <p class="small muted">For <%= sample.business_name %><%= sample.contact_name ? ' (' + sample.contact_name + ')' : '' %>.</p>
+    <p><strong><%= preview.subject %></strong></p>
+    <div class="pre email-preview"><%= preview.body %></div>
+    <% if (unknown.length) { %><p class="field-error">Unknown variables: <%= unknown.join(', ') %></p><% } %>
+  <% } else { %><p class="muted">Write a message and press Preview.</p><% } %>
+</section>
+</div>
+<%- include('../_foot') %>

@@ -1,0 +1,28 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= camp.id ? 'Edit ' + camp.name : 'New campaign' %></h1><a class="btn" href="<%= camp.id ? '/admin/campaigns/' + camp.id : '/admin/campaigns' %>">← Back</a></div>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+<% if (Object.keys(errors).length) { %><div class="a-flash a-flash--error" role="alert">Please fix the highlighted fields.</div><% } %>
+<% if (!accts.length) { %><div class="warn-box">You don't have an <strong>outreach</strong> email account yet. <a href="/admin/settings/email-accounts">Connect one</a> (keep it separate from the account that sends order emails). You can still set up the campaign now.</div><% } %>
+<form method="post" action="/admin/campaigns/<%= camp.id ? camp.id + '/edit' : 'new' %>" class="card form-grid form-grid--2" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="f span-all">Campaign name <input type="text" name="name" value="<%= camp.name %>" placeholder="Raleigh tree services — spring"><%- err('name') %></label>
+  <label class="f">Target industry <select name="target_industry"><option value="">Any</option><% industries.forEach((i) => { %><option <%= camp.target_industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+  <div class="form-grid form-grid--2">
+    <label class="f">Target city <input type="text" name="target_city" value="<%= camp.target_city %>"></label>
+    <label class="f">State <input type="text" name="target_state" value="<%= camp.target_state %>" maxlength="30"></label>
+  </div>
+  <p class="hint span-all">Targets pre-fill the “Add prospects” filter. Only prospects you add are emailed.</p>
+  <label class="f">Sending account <select name="account_id"><option value="">Choose later</option><% accts.forEach((a) => { %><option value="<%= a.id %>" <%= String(camp.account_id) === String(a.id) ? 'selected' : '' %>><%= a.from_name %> &lt;<%= a.email %>&gt;<%= a.status !== 'active' ? ' (' + a.status + ')' : '' %></option><% }) %></select><%- err('account_id') %></label>
+  <label class="f">Daily limit for this campaign <span class="hint">(the account's own limit also applies)</span><input type="number" name="daily_limit" min="0" max="200" value="<%= camp.daily_limit %>"></label>
+  <fieldset class="span-all"><legend>Sending days &amp; hours (<%= tzName %>)</legend>
+    <div class="btn-row"><% weekdays.forEach((d, i) => { %><label class="check"><input type="checkbox" name="send_days" value="<%= i %>" <%= (camp.send_days || []).includes(i) ? 'checked' : '' %>> <%= d %></label><% }) %></div><%- err('send_days') %>
+    <div class="form-grid form-grid--3 mt">
+      <label class="f">From hour (0–23) <input type="number" name="send_start_hour" min="0" max="23" value="<%= camp.send_start_hour %>"></label>
+      <label class="f">Until hour (1–24) <input type="number" name="send_end_hour" min="1" max="24" value="<%= camp.send_end_hour %>"><%- err('send_end_hour') %></label>
+      <label class="f">Start date <span class="hint">(optional)</span><input type="date" name="start_date" value="<%= camp.start_date || '' %>"></label>
+    </div>
+  </fieldset>
+  <label class="f span-all">Internal notes <textarea name="notes" rows="2"><%= camp.notes %></textarea></label>
+  <div class="span-all"><button class="btn btn--navy" type="submit"><%= camp.id ? 'Save settings' : 'Create draft campaign' %></button></div>
+</form>
+<%- include('../_foot') %>

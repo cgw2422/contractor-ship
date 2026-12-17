@@ -1,7 +1,7 @@
 <%- include('../_head') %>
 <div class="page-head">
   <div><h1><%= cust.business_name %></h1><p class="sub mb0">Customer #<%= cust.id %> · since <%= fmtDate(cust.created_at) %><% if (cust.archived_at) { %> · <span class="badge badge--archived">Archived</span><% } %></p></div>
-  <div class="actions"><a class="btn btn--primary" href="/admin/orders/new?customer=<%= cust.id %>">+ New order</a><a class="btn" href="/admin/customers">← Customers</a></div>
+  <div class="actions"><a class="btn btn--primary" href="/admin/orders/new?customer=<%= cust.id %>">+ New order</a><% if (cust.email) { %><a class="btn" href="/admin/inbox/compose?customer=<%= cust.id %>">✉ Email</a><% } %><a class="btn" href="/admin/customers">← Customers</a></div>
 </div>
 <% if (cust.needs_review) { %>
 <div class="warn-box">
@@ -79,6 +79,13 @@
           <% orders.forEach((o) => { %><tr><td><a class="rowlink" href="/admin/orders/<%= o.id %>"><%= o.request_number %></a></td><td><%= o.package_snapshot.name %></td><td><span class="badge badge--<%= o.status %>"><%= c.STATUS_LABELS[o.status] %></span></td><td class="num"><%= money.formatCents(o.selling_price_cents ?? o.quoted_price_cents, { empty: 'Quote' }) %></td><td><%= fmtDate(o.created_at) %></td></tr><% }) %>
         </tbody>
       </table></div>
+    </section>
+    <section class="card">
+      <h2>Communications</h2>
+      <% if (prospects.length) { %><p class="small">Originally a prospect: <% prospects.forEach((pr, i) => { %><a href="/admin/prospects/<%= pr.id %>"><%= pr.business_name %></a> (added <%= fmtDate(pr.created_at) %><%= pr.lead_source ? ' via ' + pr.lead_source : '' %>)<%= i < prospects.length - 1 ? ', ' : '' %><% }) %>. Their full sales history is on the prospect record.</p><% } %>
+      <% if (!threads.length) { %><p class="muted small mb0">No email conversations yet.</p><% } else { %>
+      <ul class="plain-list"><% threads.forEach((t) => { %><li><a href="/admin/inbox/<%= t.id %>"><%= t.subject || '(no subject)' %></a> <span class="small muted">· <%= t.message_count %> message<%= t.message_count === 1 ? '' : 's' %> · <%= fmtDateTime(t.last_message_at) %><%= t.unread_count ? ' · ' + t.unread_count + ' unread' : '' %></span><div class="small muted"><%= t.snippet %></div></li><% }) %></ul>
+      <% } %>
     </section>
     <section class="card">
       <h2>Logos &amp; files</h2>

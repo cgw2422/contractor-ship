@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Campaign sections">
+  <a href="/admin/campaigns" <%- /\/campaigns\/?$/.test(path) ? 'aria-current="page"' : '' %>>Campaigns</a>
+  <a href="/admin/campaigns/templates" <%- path.includes('/templates') ? 'aria-current="page"' : '' %>>Email templates</a>
+  <a href="/admin/settings/outreach">Outreach &amp; compliance</a>
+  <a href="/admin/settings/suppressions">Suppression list</a>
+</nav>

@@ -1,0 +1,101 @@
+<%- include('../_head') %>
+<div class="page-head">
+  <div><h1><%= camp.name %></h1>
+    <p class="sub mb0"><span class="badge badge--<%= camp.status === 'active' ? 'ok' : camp.status === 'paused' ? 'warn' : 'archived' %>"><%= c.CAMPAIGN_STATUS_LABELS[camp.status] %></span>
+      <%= account ? 'from ' + account.email : 'no sending account' %> · <%= windowText %> · up to <%= camp.daily_limit %>/day<%= camp.start_date ? ' · starts ' + fmtDate(camp.start_date) : '' %></p></div>
+  <div class="actions">
+    <a class="btn" href="/admin/campaigns">← Campaigns</a>
+    <a class="btn" href="/admin/campaigns/<%= camp.id %>/edit">Settings</a>
+    <% if (camp.status === 'active') { %>
+      <form method="post" action="/admin/campaigns/<%= camp.id %>/pause" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--danger" type="submit">Pause campaign</button></form>
+    <% } else if (['draft', 'paused'].includes(camp.status)) { %>
+      <a class="btn btn--primary" href="/admin/campaigns/<%= camp.id %>/activate"><%= camp.status === 'paused' ? 'Review & resume' : 'Review & activate' %></a>
+    <% } %>
+  </div>
+</div>
+<% if (paused) { %><div class="warn-box">All outreach is paused globally. <a href="/admin/settings/outreach">Resume</a></div><% } %>
+<% if (camp.status !== 'active' && problems.length) { %>
+  <div class="note-box"><strong>Before this campaign can be activated:</strong><ul class="mb0"><% problems.forEach((p) => { %><li><%= p %></li><% }) %></ul></div>
+<% } %>
+
+<div class="stats">
+  <div class="stat"><div class="stat__label">Prospects</div><div class="stat__value"><%= stats.enrolled %></div><div class="stat__note"><%= stats.active %> active · <%= stats.completed %> finished · <%= stats.stopped %> stopped</div></div>
+  <div class="stat"><div class="stat__label">Emails sent</div><div class="stat__value"><%= stats.sent %></div><div class="stat__note"><%= stats.queued %> queued<%= stats.failed ? ' · ' + stats.failed + ' failed' : '' %></div></div>
+  <div class="stat"><div class="stat__label">Replies</div><div class="stat__value"><%= stats.replied %></div><div class="stat__note"><%= stats.enrolled ? Math.round(stats.replied * 100 / Math.max(1, stats.enrolled - stats.active + stats.replied)) : 0 %>% of finished</div></div>
+  <div class="stat"><div class="stat__label">Opt-outs / bounces</div><div class="stat__value"><%= stats.opted_out %> / <%= stats.bounced %></div></div>
+  <div class="stat stat--accent"><div class="stat__label">Orders attributed</div><div class="stat__value"><%= attributed.orders %></div><div class="stat__note"><%= attributed.paid %> paid</div></div>
+</div>
+
+<section class="card" id="steps">
+  <h2>Sequence</h2>
+  <p class="small">Each prospect gets these emails individually. Follow-ups are sent as replies in the same conversation and stop automatically if the prospect replies, unsubscribes, bounces, asks not to be contacted, places an order or becomes a customer. Days count from the first email.</p>
+  <% if (camp.status === 'active') { %><p class="small"><strong>Pause the campaign to edit its emails.</strong></p><% } %>
+  <form method="post" action="/admin/campaigns/<%= camp.id %>/steps" class="steps-editor">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% steps.forEach((s, i) => { %>
+      <fieldset class="step-card" <%= camp.status === 'active' ? 'disabled' : '' %>>
+        <legend>Step <%= i + 1 %><%= s.template_name ? ' — from “' + s.template_name + '”' : '' %></legend>
+        <input type="hidden" name="step_template" value="<%= s.template_id || '' %>">
+        <div class="form-grid form-grid--3">
+          <label class="f">Send on day <input type="number" name="step_day" min="1" max="365" value="<%= s.day_offset %>"></label>
+          <% if (i > 0) { %><label class="check"><input type="checkbox" name="step_thread" value="<%= i %>" <%= s.thread_reply ? 'checked' : '' %>> Send as a reply (“Re: …”) to the first email</label><% } else { %><span></span><% } %>
+          <label class="check"><input type="checkbox" name="step_remove" value="<%= i %>"> Remove this step</label>
+        </div>
+        <label class="f">Subject <input type="text" name="step_subject" value="<%= s.subject %>" maxlength="300"></label>
+        <label class="f">Message <textarea name="step_body" rows="9"><%= s.body %></textarea></label>
+        <% if (unknownBySteps[i].length) { %><p class="field-error">Unknown variables: <%= unknownBySteps[i].join(', ') %></p><% } %>
+        <details><summary class="small">Preview for <%= sample.business_name %></summary>
+          <p class="small"><strong>Subject:</strong> <%= i > 0 && s.thread_reply ? 'Re: ' + previews[0].subject : previews[i].subject %></p>
+          <div class="pre email-preview"><%= previews[i].body %></div>
+        </details>
+      </fieldset>
+    <% }) %>
+    <% if (camp.status !== 'active') { %>
+    <div class="btn-row mt">
+      <label class="f">Add a step from template <select name="add_template"><option value="">—</option><% templates.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></label>
+      <label class="f">days after the last step <input type="number" name="add_after_days" min="1" max="60" value="4"></label>
+      <button class="btn btn--navy" type="submit">Save sequence</button>
+    </div>
+    <p class="hint">Variables: <% Object.keys(variables).forEach((k) => { %><span class="mono">{{<%= k %>}}</span> <% }) %>· The commercial footer with your mailing address and unsubscribe link is added to every email automatically.</p>
+    <% } %>
+  </form>
+</section>
+
+<section class="card card--flat" id="prospects">
+  <div class="card-pad page-head">
+    <h2 class="mb0">Prospects</h2>
+    <div class="actions">
+      <% if (!['completed', 'archived'].includes(camp.status)) { %><a class="btn btn--primary" href="/admin/campaigns/<%= camp.id %>/add">+ Add prospects</a><% } %>
+    </div>
+  </div>
+  <div class="stage-chips card-pad">
+    <a class="chip<%= !enrFilter ? ' chip--on' : '' %>" href="?#prospects">All</a>
+    <% ['active', 'paused', 'stopped', 'completed'].forEach((s) => { %><a class="chip<%= enrFilter === s ? ' chip--on' : '' %>" href="?enr=<%= s %>#prospects"><%= s %></a><% }) %>
+  </div>
+  <div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th>Prospect</th><th>Status</th><th>Progress</th><th>Next email</th><th></th></tr></thead>
+    <tbody>
+    <% if (!enrollments.length) { %><tr><td colspan="5" class="muted">No prospects in this campaign<%= enrFilter ? ' with that status' : ' yet' %>.</td></tr><% } %>
+    <% enrollments.forEach((e) => { %>
+      <tr>
+        <td data-label="Prospect"><a class="rowlink" href="/admin/prospects/<%= e.prospect_id %>"><%= e.business_name %></a><div class="small muted"><%= e.contact_name %> · <%= e.email %></div></td>
+        <td data-label="Status"><span class="badge badge--<%= e.status === 'active' ? 'ok' : e.status === 'paused' ? 'warn' : 'archived' %>"><%= e.status %></span><% if (e.stop_reason) { %><div class="small muted"><%= stopLabels[e.stop_reason] || e.stop_reason.replace(/_/g, ' ') %></div><% } %></td>
+        <td data-label="Progress"><%= e.current_step %> of <%= steps.length %> sent<% if (e.last_sent_at) { %><div class="small muted">last <%= fmtDateTime(e.last_sent_at) %></div><% } %></td>
+        <td data-label="Next email"><%= e.status === 'active' && e.next_step_due_at ? (new Date(e.next_step_due_at) <= new Date() ? (camp.status === 'active' ? 'Due — next sending window' : 'Due once activated') : fmtDateTime(e.next_step_due_at)) : '—' %><%= e.pending_message_id ? ' (queued)' : '' %></td>
+        <td><div class="btn-row">
+          <% if (e.status === 'active') { %><form method="post" action="/admin/campaigns/<%= camp.id %>/enrollments/<%= e.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="pause"><button class="btn btn--small" type="submit">Pause</button></form><% } %>
+          <% if (e.status === 'paused') { %><form method="post" action="/admin/campaigns/<%= camp.id %>/enrollments/<%= e.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="resume"><button class="btn btn--small" type="submit">Resume</button></form><% } %>
+          <% if (['active', 'paused'].includes(e.status)) { %><form method="post" action="/admin/campaigns/<%= camp.id %>/enrollments/<%= e.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="<%= e.first_sent_at ? 'stop' : 'remove' %>"><button class="btn btn--small" type="submit"><%= e.first_sent_at ? 'Stop' : 'Remove' %></button></form><% } %>
+        </div></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card btn-row">
+  <form method="post" action="/admin/campaigns/<%= camp.id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Duplicate campaign</button></form>
+  <form method="post" action="/admin/campaigns/<%= camp.id %>/archive" <%- camp.status !== 'archived' ? 'data-confirm="Archive this campaign? All of its sequences stop."' : '' %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= camp.status === 'archived' ? '0' : '1' %>"><button class="btn btn--small" type="submit"><%= camp.status === 'archived' ? 'Restore campaign' : 'Archive campaign' %></button></form>
+</section>
+<%- include('../_foot') %>

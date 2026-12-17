@@ -1,0 +1,68 @@
+<%- include('_head') %>
+<div class="page-head"><h1><%= label %></h1><a class="btn" href="/admin/today">← Today</a></div>
+<% if (!p) { %>
+  <section class="card">
+    <p><strong>All done here.</strong> <%= skippedCount ? skippedCount + ' skipped for later today.' : '' %></p>
+    <div class="btn-row">
+      <a class="btn btn--navy" href="/admin/today">Back to Today</a>
+      <% if (skippedCount) { %><form method="post" action="/admin/today/work/<%= queue %>/reset"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit">Review skipped</button></form><% } %>
+    </div>
+  </section>
+<% } else { %>
+<p class="sub"><%= remaining %> left in this list<%= skippedCount ? ' · ' + skippedCount + ' skipped' : '' %></p>
+<article class="card work-card">
+  <header class="page-head">
+    <div>
+      <h2 class="mb0"><a href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a></h2>
+      <p class="sub mb0"><span class="badge badge--stage-<%= p.stage %>"><%= c.STAGE_LABELS[p.stage] %></span> <%= p.contact_name %> · <%= [p.industry, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') %></p>
+      <% if (p.next_follow_up_at) { %><p class="small mb0 <%= p.next_follow_up_at <= today ? 'due' : '' %>">Follow-up <%= p.next_follow_up_at < today ? 'overdue since' : 'due' %> <%= fmtDate(p.next_follow_up_at) %></p><% } %>
+    </div>
+    <form method="post" action="/admin/today/work/<%= queue %>/skip"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= p.id %>"><button class="btn btn--navy" type="submit">Next →</button></form>
+  </header>
+  <% if (suppression) { %><p class="warn-box">Email is on the suppression list — don't email them.</p><% } %>
+  <% if (enrollment) { %><p class="note-box small">In campaign <a href="/admin/campaigns/<%= enrollment.campaign_id %>"><%= enrollment.campaign_name %></a> (<%= enrollment.status %>, step <%= enrollment.current_step %>).</p><% } %>
+
+  <nav class="quick-actions" aria-label="Quick actions">
+    <% if (p.email && !suppression && p.stage !== 'do_not_contact') { %><a class="btn btn--primary" href="/admin/prospects/<%= p.id %>/email">✉ Email</a><% } %>
+    <% if (tel) { %><a class="btn" href="<%= tel %>">📞 Call <%= p.phone %></a><% } %>
+    <% if (sms) { %><a class="btn" href="<%= sms %>">💬 Text</a><% } %>
+    <% if (p.website) { %><a class="btn" href="<%= p.website %>" target="_blank" rel="noopener noreferrer">Website</a><% } %>
+    <% if (p.facebook) { %><a class="btn" href="<%= /^https?:/.test(p.facebook) ? p.facebook : 'https://' + p.facebook %>" target="_blank" rel="noopener noreferrer">Facebook</a><% } %>
+  </nav>
+
+  <div class="grid grid--2">
+    <form method="post" action="/admin/prospects/<%= p.id %>/log" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="<%= returnTo %>">
+      <h3 class="small">Log what happened</h3>
+      <label class="f">Type <select name="type"><option value="call">Call</option><option value="text">Text message</option><option value="conversation">Conversation</option><option value="note">Note</option><option value="email_external">Email sent elsewhere</option></select></label>
+      <label class="f">Outcome <input type="text" name="outcome" list="outcomes-w"></label>
+      <datalist id="outcomes-w"><option value="Left voicemail"><option value="No answer"><option value="Talked — interested"><option value="Talked — not now"><option value="Asked for quote"><option value="Wrong number"></datalist>
+      <label class="f">Details <textarea name="message" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" name="meaningful" value="1"> Meaningful sales conversation</label>
+      <% if (p.next_follow_up_at) { %><label class="check"><input type="checkbox" name="follow_up_done" value="1" <%= queue === 'followups' ? 'checked' : '' %>> Completes the follow-up</label><% } %>
+      <button class="btn btn--small" type="submit">Save</button>
+    </form>
+    <div>
+      <form method="post" action="/admin/prospects/<%= p.id %>/follow-up" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="<%= returnTo %>">
+        <h3 class="small">Schedule follow-up</h3>
+        <% if (p.next_follow_up_at) { %><input type="hidden" name="done" value="1"><% } %>
+        <div class="btn-row"><% [1, 3, 7, 14, 30].forEach((d) => { %><button class="btn btn--small" type="submit" name="in_days" value="<%= d %>">+<%= d %>d</button><% }) %></div>
+        <div class="btn-row"><label class="f">Date <input type="date" name="date"></label><button class="btn btn--small" type="submit">Set</button></div>
+        <% if (p.next_follow_up_at) { %><p class="hint mb0">Setting a new date marks the current follow-up done.</p><% } %>
+      </form>
+      <form method="post" action="/admin/prospects/<%= p.id %>/stage" class="btn-row mt">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="<%= returnTo %>">
+        <label class="f">Stage <select name="stage"><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>" <%= s === p.stage ? 'selected' : '' %>><%= c.STAGE_LABELS[s] %></option><% }) %></select></label>
+        <button class="btn btn--small" type="submit">Change</button>
+      </form>
+      <form method="post" action="/admin/prospects/<%= p.id %>/convert" class="mt" data-confirm="Convert to customer?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="<%= returnTo %>"><button class="btn btn--small" type="submit">Convert to customer</button></form>
+    </div>
+  </div>
+
+  <% if (p.notes) { %><div class="pre small mt"><%= p.notes %></div><% } %>
+  <% if (threads.length) { %><h3 class="small mt">Emails</h3><ul class="plain-list"><% threads.forEach((t) => { %><li><a href="/admin/inbox/<%= t.id %>"><%= t.subject %></a> <span class="small muted">· <%= fmtDateTime(t.last_message_at) %><%= t.unread_count ? ' · unread' : '' %></span></li><% }) %></ul><% } %>
+  <% if (activity.length) { %><h3 class="small mt">Recent history</h3><ol class="timeline"><% activity.forEach((a) => { %><li><span class="when"><%= fmtDateTime(a.created_at) %></span> <%= a.message %></li><% }) %></ol><% } %>
+</article>
+<% } %>
+<%- include('_foot') %>

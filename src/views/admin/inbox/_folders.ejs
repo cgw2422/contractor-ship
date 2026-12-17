@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Mail folders">
+  <% Object.entries(FOLDERS).forEach(([k, label]) => { %>
+    <a href="/admin/inbox?folder=<%= k %>" <%- folder === k ? 'aria-current="page"' : '' %>><%= label %><% if (k === 'unread' && counts.unread) { %> <span class="nav-badge"><%= counts.unread %></span><% } %><% if (k === 'drafts' && counts.drafts) { %> (<%= counts.drafts %>)<% } %><% if (k === 'scheduled' && counts.scheduled) { %> (<%= counts.scheduled %>)<% } %><% if (k === 'scheduled' && counts.failed) { %> <span class="nav-badge nav-badge--warn"><%= counts.failed %> failed</span><% } %></a>
+  <% }) %>
+</nav>

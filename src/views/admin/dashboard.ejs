@@ -14,6 +14,14 @@
 <% if (d.needsReview) { %><div class="note-box"><a href="/admin/customers?filter=review"><%= d.needsReview %> customer record<%= d.needsReview === 1 ? '' : 's' %> need<%= d.needsReview === 1 ? 's' : '' %> review</a> (possible duplicates or conflicting details).</div><% } %>
 <% if (d.failedEmails) { %><div class="warn-box"><a href="/admin/settings/notifications"><%= d.failedEmails %> email notification<%= d.failedEmails === 1 ? '' : 's' %> failed</a> in the last 14 days.</div><% } %>
 
+<div class="stats">
+  <a class="stat stat--link" href="/admin/today"><div class="stat__label">Today</div><div class="stat__value"><%= crm.followups %></div><div class="stat__note">follow-ups due</div></a>
+  <a class="stat stat--link" href="/admin/inbox?folder=unread"><div class="stat__label">Unread conversations</div><div class="stat__value"><%= crm.unread %></div></a>
+  <a class="stat stat--link" href="/admin/prospects/board"><div class="stat__label">Warm prospects</div><div class="stat__value"><%= crm.warm %></div><div class="stat__note">of <%= crm.prospects %> prospects</div></a>
+  <a class="stat stat--link" href="/admin/campaigns"><div class="stat__label">Active campaigns</div><div class="stat__value"><%= crm.active_campaigns %></div></a>
+</div>
+<%- include('_goals') %>
+
 <h2>Orders</h2>
 <div class="stats stats--7">
   <a class="stat stat--accent" href="/admin/orders?status=new"><div class="stat__label">New requests</div><div class="stat__value"><%= d.counts.new %></div></a>
@@ -32,7 +40,7 @@
     <div class="stat"><div class="stat__label">Quoted revenue</div><div class="stat__value"><%= money.formatCents(d.quotedRevenue) %></div><div class="stat__note"><%= d.requests %> non-cancelled order<%= d.requests === 1 ? '' : 's' %> created</div></div>
     <div class="stat"><div class="stat__label">Collected revenue</div><div class="stat__value"><%= money.formatCents(d.collected) %></div><div class="stat__note">Payments received, net of refunds (incl. tax)</div></div>
     <div class="stat"><div class="stat__label">Estimated gross profit</div><div class="stat__value"><%= money.formatCents(d.estimatedGrossProfit) %></div><div class="stat__note">On orders created in period</div></div>
-    <div class="stat stat--accent"><div class="stat__label">Realized gross profit</div><div class="stat__value"><%= money.formatCents(d.realizedGrossProfit) %></div><div class="stat__note">Paid orders · <a href="/admin/reports?period=<%= period.key %>&from=<%= period.from %>&to=<%= period.to %>">details</a></div></div>
+    <div class="stat stat--accent"><div class="stat__label">Realized gross profit</div><div class="stat__value"><%= money.formatCents(d.realizedGrossProfit) %></div><div class="stat__note">Paid orders · <a href="/admin/financials?period=<%= period.key %>&from=<%= period.from %>&to=<%= period.to %>">details</a></div></div>
   </div>
   <div class="goal">
     <strong><%= goal.year %> gross profit goal:</strong> <%= money.formatCents(goal.achieved) %> of <%= money.formatCents(goal.goal, { trim: true }) %> (<%= goal.pct %>%)

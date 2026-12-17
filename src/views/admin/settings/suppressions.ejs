@@ -1,0 +1,39 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Suppression list</h1><a class="btn" href="/admin/settings/suppressions?format=csv<%= q ? '&q=' + encodeURIComponent(q) : '' %><%= reason ? '&reason=' + reason : '' %>">Download CSV</a></div>
+<%- include('_tabs') %>
+<p class="sub">Addresses here are never sent outreach or campaign emails, from any account. Entries starting with <span class="mono">@</span> block a whole domain. Imports are checked against this list.</p>
+<div class="btn-row mb"><% counts.forEach((cn) => { %><a class="badge badge--archived" href="?reason=<%= cn.reason %>"><%= c.SUPPRESSION_REASONS[cn.reason] || cn.reason %>: <%= cn.n %></a><% }) %></div>
+
+<form method="get" class="card filters" action="/admin/settings/suppressions">
+  <label class="f">Search <input type="search" name="q" value="<%= q %>" placeholder="email or domain"></label>
+  <label class="f">Reason <select name="reason"><option value="">All</option><% Object.entries(c.SUPPRESSION_REASONS).forEach(([k, l]) => { %><option value="<%= k %>" <%= reason === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+  <div class="btn-row"><button class="btn btn--navy" type="submit">Filter</button><a class="btn" href="/admin/settings/suppressions">Reset</a></div>
+</form>
+
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Address</th><th>Reason</th><th>Source</th><th>Note</th><th>Added</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="muted">No suppressed addresses<%= q || reason ? ' match this filter' : ' yet' %>.</td></tr><% } %>
+  <% rows.forEach((r) => { %>
+    <tr>
+      <td data-label="Address" class="mono"><%= r.address %></td>
+      <td data-label="Reason"><%= c.SUPPRESSION_REASONS[r.reason] || r.reason %></td>
+      <td data-label="Source"><%= r.source %><%= r.admin_name ? ' (' + r.admin_name + ')' : '' %></td>
+      <td data-label="Note"><%= r.note %></td>
+      <td data-label="Added"><%= fmtDateTime(r.created_at) %></td>
+      <td><form method="post" action="/admin/settings/suppressions/<%= r.id %>/delete" data-confirm="Remove <%= r.address %> from the suppression list? Only do this if they asked to hear from you again."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn" type="submit">Remove</button></form></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+
+<form method="post" action="/admin/settings/suppressions" class="card form-grid form-grid--2">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2 class="span-all">Add addresses</h2>
+  <label class="f span-all">Emails or @domains <span class="hint">(one per line, or separated by commas)</span><textarea name="addresses" rows="4"></textarea></label>
+  <label class="f">Reason <select name="reason"><option value="manual">Added manually</option><option value="do_not_contact">Do not contact</option><option value="unsubscribe">Unsubscribed (outside this system)</option><option value="complaint">Spam complaint</option><option value="bounce">Hard bounce</option></select></label>
+  <label class="f">Note <input type="text" name="note"></label>
+  <div class="span-all"><button class="btn btn--navy" type="submit">Add to suppression list</button></div>
+</form>
+<%- include('../_foot') %>

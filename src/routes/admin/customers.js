@@ -62,7 +62,12 @@ router.get('/:id', async (req, res, next) => {
                      (SELECT max(created_at) FROM orders WHERE customer_id = $1) AS last_order_at
               FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.customer_id = $1`, [cust.id]),
     ]);
-    res.render('admin/customers/show', { title: cust.business_name, cust, orders, addresses, files, dupes, stats, states: C.US_STATES });
+    const [threads, prospects] = await Promise.all([
+      db.many(`SELECT t.*, (SELECT snippet FROM email_messages m WHERE m.thread_id = t.id AND m.status IN ('sent','received') ORDER BY COALESCE(m.sent_at, m.received_at) DESC LIMIT 1) AS snippet
+               FROM email_threads t WHERE t.customer_id = $1 AND t.message_count > 0 ORDER BY t.last_message_at DESC LIMIT 30`, [cust.id]),
+      db.many(`SELECT id, business_name, stage, lead_source, created_at, converted_at FROM prospects WHERE customer_id = $1 ORDER BY id`, [cust.id]),
+    ]);
+    res.render('admin/customers/show', { title: cust.business_name, cust, orders, addresses, files, dupes, stats, states: C.US_STATES, threads, prospects });
   } catch (e) { next(e); }
 });
 

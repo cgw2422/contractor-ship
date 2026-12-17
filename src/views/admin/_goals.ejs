@@ -1,0 +1,13 @@
+<section class="card goals" aria-labelledby="goals-h">
+  <div class="page-head"><h2 id="goals-h" class="mb0">Today's goals</h2><a class="small" href="/admin/settings/outreach#goals">Edit goals</a></div>
+  <ul class="goal-list">
+    <% progress.items.forEach((g) => { %>
+      <li class="goal-item<%= g.pct >= 100 ? ' goal-item--done' : '' %>">
+        <div class="goal-item__top"><span><%= g.label %></span><strong><%= g.money ? money.formatCents(g.value) : g.value %> / <%= g.money ? money.formatCents(g.goal, { trim: true }) : g.goal %></strong></div>
+        <progress max="100" value="<%= g.pct %>" aria-label="<%= g.label %>: <%= g.pct %>%"><%= g.pct %>%</progress>
+        <% if (g.note) { %><div class="small muted"><%= g.note %></div><% } %>
+      </li>
+    <% }) %>
+  </ul>
+  <p class="hint mb0"><%= progress.note %></p>
+</section>

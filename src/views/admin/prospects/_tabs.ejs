@@ -1,0 +1,6 @@
+<% const keepQs = (typeof boardQs !== 'undefined' && boardQs) ? '?' + boardQs : ((typeof qs !== 'undefined' && qs && path.endsWith('/board')) ? '?' + qs : ''); %>
+<nav class="tabs" aria-label="Prospect views">
+  <a href="/admin/prospects<%= keepQs %>" <%- /\/prospects\/?$/.test(path) ? 'aria-current="page"' : '' %>>List</a>
+  <a href="/admin/prospects/board<%= keepQs %>" <%- path.endsWith('/board') ? 'aria-current="page"' : '' %>>Pipeline board</a>
+  <a href="/admin/prospects/import" <%- path.includes('/import') ? 'aria-current="page"' : '' %>>Import CSV</a>
+</nav>

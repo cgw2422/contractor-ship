@@ -1,0 +1,86 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Outreach &amp; compliance</h1></div>
+<%- include('_tabs') %>
+
+<% if (s.outreach_global_pause) { %>
+  <div class="warn-box"><strong>All outreach is paused.</strong> No campaign or outreach email will be sent until you resume.
+    <form method="post" action="/admin/settings/outreach/resume" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Resume outreach</button></form></div>
+<% } %>
+
+<section class="card">
+  <h2>Readiness for live outreach</h2>
+  <% if (readiness.ready) { %>
+    <p class="mb0"><span class="badge badge--ok">Ready</span> Sender identification, mailing address and unsubscribe links are configured. Campaigns still need to be activated individually.</p>
+  <% } else { %>
+    <p>Live outreach campaigns can't be activated until these are fixed:</p>
+    <ul><% readiness.problems.forEach((p) => { %><li><a href="<%= p.href %>"><%= p.msg %></a></li><% }) %></ul>
+  <% } %>
+  <div class="btn-row">
+    <% if (!s.outreach_global_pause) { %>
+    <form method="post" action="/admin/settings/outreach/pause-all" data-confirm="Pause ALL outreach now? Active campaigns are paused and queued outreach emails are pulled back."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--danger" type="submit">Pause all outreach now</button></form>
+    <% } %>
+  </div>
+</section>
+
+<form method="post" action="/admin/settings/outreach" class="card form-grid form-grid--2">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2 class="span-all">Sender identification (CAN-SPAM)</h2>
+  <p class="hint span-all">Added automatically to the bottom of every outreach email, together with an unsubscribe link and the mailing address. Order and customer emails are not affected.</p>
+  <label class="f">Legal business name<input type="text" name="outreach_legal_name" value="<%= s.outreach_legal_name %>" placeholder="<%= s.business_name %>"></label>
+  <label class="f">Commercial identification line<input type="text" name="outreach_identification" value="<%= s.outreach_identification %>"></label>
+  <label class="f span-all">Physical mailing address <span class="hint">(street address or registered P.O. box — required by law; shared with Settings → Business)</span><textarea name="mailing_address" rows="3"><%= s.mailing_address %></textarea></label>
+
+  <h2 class="span-all">Tracking &amp; reply handling</h2>
+  <label class="check span-all"><input type="checkbox" name="outreach_detect_opt_out" value="1" <%= s.outreach_detect_opt_out ? 'checked' : '' %>> Automatically suppress prospects who reply asking not to be contacted (“unsubscribe”, “remove me”, “stop emailing”…)</label>
+  <label class="check span-all"><input type="checkbox" name="outreach_track_opens" value="1" <%= s.outreach_track_opens ? 'checked' : '' %>> Track opens (adds a tracking pixel and an HTML part — off by default; opens are unreliable and can hurt deliverability)</label>
+  <label class="check span-all"><input type="checkbox" name="outreach_track_clicks" value="1" <%= s.outreach_track_clicks ? 'checked' : '' %>> Track link clicks (rewrites links through this site — off by default)</label>
+
+  <h2 class="span-all">Prospect lists</h2>
+  <label class="f">Industries <span class="hint">(one per line)</span><textarea name="prospect_industries" rows="8"><%= (s.prospect_industries || []).join('\n') %></textarea></label>
+  <label class="f">Lead sources <span class="hint">(one per line)</span><textarea name="lead_sources" rows="8"><%= (s.lead_sources || []).join('\n') %></textarea></label>
+
+  <h2 class="span-all">Daily goals</h2>
+  <p class="hint span-all">Shown as progress on the dashboard and Today. Goals never override sending limits, the suppression list, schedules or pauses.</p>
+  <label class="f">Prospects added per day<input type="number" min="0" name="goal_prospects_added" value="<%= s.daily_goals.prospects_added %>"></label>
+  <label class="f">Initial contacts per day<input type="number" min="0" name="goal_initial_contacts" value="<%= s.daily_goals.initial_contacts %>"></label>
+  <label class="f">Meaningful conversations per day<input type="number" min="0" name="goal_conversations" value="<%= s.daily_goals.conversations %>"></label>
+  <label class="f">Gross profit per day ($)<input type="text" inputmode="decimal" name="goal_gross_profit" value="<%= money.centsToInput(s.daily_goals.gross_profit_cents) %>"></label>
+  <div class="span-all"><button class="btn btn--navy" type="submit">Save outreach settings</button></div>
+</form>
+
+<section class="card" id="deliverability">
+  <h2>Deliverability: SPF, DKIM &amp; DMARC</h2>
+  <p class="small">Mailbox providers expect the domain you send from to be authenticated. Set these DNS records at your domain host:</p>
+  <ul class="small">
+    <li><strong>SPF</strong> — one TXT record on the domain, e.g. Google Workspace <span class="mono">v=spf1 include:_spf.google.com ~all</span>, Microsoft 365 <span class="mono">v=spf1 include:spf.protection.outlook.com -all</span>. Only one SPF record per domain.</li>
+    <li><strong>DKIM</strong> — generate the key in your provider's admin console (Google: Apps → Gmail → Authenticate email; Microsoft: Defender → Email authentication → DKIM) and publish the record it gives you.</li>
+    <li><strong>DMARC</strong> — TXT record at <span class="mono">_dmarc.yourdomain.com</span>, start with <span class="mono">v=DMARC1; p=none; rua=mailto:dmarc@yourdomain.com</span>, then move to <span class="mono">p=quarantine</span>.</li>
+    <li>Consider a separate domain or subdomain for cold outreach so order emails stay unaffected, warm new mailboxes up slowly (10–20 a day) and keep volume low and personal.</li>
+  </ul>
+  <form method="post" action="/admin/settings/outreach/dns-check" class="btn-row">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="f">Check a domain <input type="text" name="domain" list="dns-domains" value="<%= dnsResults ? dnsResults.domain : (domains[0] || '') %>" placeholder="yourdomain.com"></label>
+    <datalist id="dns-domains"><% domains.forEach((d) => { %><option value="<%= d %>"><% }) %></datalist>
+    <button class="btn" type="submit">Check DNS</button>
+  </form>
+  <% if (dnsResults) { %>
+    <dl class="kv mt">
+      <dt>SPF</dt><dd><%= dnsResults.spf.length ? dnsResults.spf.join(' | ') : 'Not found' %></dd>
+      <dt>DKIM</dt><dd><%= dnsResults.dkim.length ? 'Found at selector(s): ' + dnsResults.dkim.join(', ') : 'Not found at common selectors' %></dd>
+      <dt>DMARC</dt><dd><%= dnsResults.dmarc.length ? dnsResults.dmarc.join(' | ') : 'Not found' %></dd>
+    </dl>
+    <% if (dnsResults.notes.length) { %><ul class="small"><% dnsResults.notes.forEach((n) => { %><li><%= n %></li><% }) %></ul><% } else { %><p class="small"><span class="badge badge--ok">Looks good</span></p><% } %>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>How outreach stays compliant</h2>
+  <ul class="small mb0">
+    <li>Emails go out one at a time, to one recipient each — never CC/BCC blasts — within each account's daily limit, schedule and spacing.</li>
+    <li>Every outreach email includes accurate sender details, your identification line, your mailing address and a one-click unsubscribe link (plus <span class="mono">List-Unsubscribe</span> headers).</li>
+    <li>Unsubscribes, hard bounces, spam complaints and opt-out replies are added to the global suppression list immediately and stop all sequences for that address.</li>
+    <li>Sequences stop automatically on any reply, conversion to customer, do-not-contact or manual stop. Campaigns never send until you activate them.</li>
+    <li>Importing prospects never sends anything. Every send and stop is recorded in the <a href="/admin/settings/email-log">send log</a>.</li>
+  </ul>
+</section>
+<%- include('../_foot') %>

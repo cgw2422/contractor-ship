@@ -1,0 +1,62 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Prospects <span class="sub">(<%= total %>)</span></h1>
+  <div class="actions"><a class="btn" href="/admin/prospects?<%= qs ? qs + '&' : '' %>format=csv">Export CSV</a><a class="btn btn--primary" href="/admin/prospects/new">+ Add prospect</a></div></div>
+<%- include('_tabs') %>
+<div class="stage-chips">
+  <a class="chip<%= !f.stage ? ' chip--on' : '' %>" href="/admin/prospects">All</a>
+  <% Object.keys(c.STAGE_LABELS).forEach((s) => { %><a class="chip<%= f.stage === s ? ' chip--on' : '' %>" href="/admin/prospects?stage=<%= s %>"><%= c.STAGE_LABELS[s] %> <span class="muted"><%= stageCounts[s] || 0 %></span></a><% }) %>
+</div>
+<%- include('_filters', { action: '/admin/prospects' }) %>
+
+<form method="post" action="/admin/prospects/bulk">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="return_to" value="/admin/prospects<%= qs ? '?' + qs : '' %>">
+  <div class="card card--flat"><div class="table-wrap">
+  <table class="t t--stack">
+    <thead><tr><th><span class="visually-hidden">Select</span></th><th>Business</th><th>Contact</th><th>Industry / location</th><th>Stage</th><th>Last contacted</th><th>Next follow-up</th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="7" class="muted">No prospects found. <a href="/admin/prospects/new">Add one</a> or <a href="/admin/prospects/import">import a CSV</a>.</td></tr><% } %>
+    <% rows.forEach((p) => { %>
+      <tr>
+        <td><label class="check"><input type="checkbox" name="ids" value="<%= p.id %>"><span class="visually-hidden">Select <%= p.business_name %></span></label></td>
+        <td data-label="Business"><a class="rowlink" href="/admin/prospects/<%= p.id %>"><%= p.business_name %></a>
+          <% if (p.tags.length) { %><div><% p.tags.slice(0, 4).forEach((t) => { %><span class="tag"><%= t %></span><% }) %></div><% } %>
+          <% if (p.campaign_name) { %><div class="small muted">In campaign: <%= p.campaign_name %></div><% } %>
+          <% if (p.outreach_paused) { %><div class="small muted">Outreach paused</div><% } %></td>
+        <td data-label="Contact"><%= p.contact_name %><div class="small muted"><%= p.email %><%= p.email && p.phone ? ' · ' : '' %><%= p.phone %></div></td>
+        <td data-label="Industry"><%= p.industry %><div class="small muted"><%= [p.city, p.state].filter(Boolean).join(', ') %></div></td>
+        <td data-label="Stage"><span class="badge badge--stage-<%= p.stage %>"><%= c.STAGE_LABELS[p.stage] %></span></td>
+        <td data-label="Last contacted"><%= p.last_contacted_at ? fmtDate(p.last_contacted_at) : '—' %></td>
+        <td data-label="Next follow-up"><% if (p.next_follow_up_at) { const d = fmtDate(p.next_follow_up_at); %><span class="<%= String(p.next_follow_up_at instanceof Date ? p.next_follow_up_at.toISOString().slice(0, 10) : p.next_follow_up_at) <= today ? 'due' : '' %>"><%= d %></span><% } else { %>—<% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div></div>
+  <% if (rows.length) { %>
+  <fieldset class="card bulk-bar">
+    <legend>With selected</legend>
+    <div class="btn-row">
+      <label class="f">Move to stage <select name="stage"><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>"><%= c.STAGE_LABELS[s] %></option><% }) %></select></label>
+      <button class="btn btn--small" type="submit" name="bulk" value="stage">Change stage</button>
+    </div>
+    <div class="btn-row">
+      <label class="f">Tag <input type="text" name="tag" placeholder="e.g. spring-2027"></label>
+      <button class="btn btn--small" type="submit" name="bulk" value="tag">Add tag</button>
+      <button class="btn btn--small" type="submit" name="bulk" value="untag">Remove tag</button>
+    </div>
+    <% if (opts.campaigns.length) { %>
+    <div class="btn-row">
+      <label class="f">Campaign <select name="campaign_id"><% opts.campaigns.forEach((cp) => { %><option value="<%= cp.id %>"><%= cp.name %> (<%= cp.status %>)</option><% }) %></select></label>
+      <button class="btn btn--small" type="submit" name="bulk" value="campaign">Add to campaign</button>
+    </div>
+    <% } %>
+    <div class="btn-row">
+      <button class="btn btn--small" type="submit" name="bulk" value="pause">Pause outreach</button>
+      <button class="btn btn--small" type="submit" name="bulk" value="resume">Resume outreach</button>
+      <% if (f.archived) { %><button class="btn btn--small" type="submit" name="bulk" value="unarchive">Restore</button><% } else { %><button class="btn btn--small" type="submit" name="bulk" value="archive">Archive</button><% } %>
+    </div>
+  </fieldset>
+  <% } %>
+</form>
+<% if (pages > 1) { %><nav class="pager"><% if (page > 1) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page - 1 %>">← Previous</a><% } else { %><span></span><% } %><span class="sub">Page <%= page %> of <%= pages %></span><% if (page < pages) { %><a class="btn" href="?<%= qs ? qs + '&' : '' %>page=<%= page + 1 %>">Next →</a><% } else { %><span></span><% } %></nav><% } %>
+<%- include('../_foot') %>

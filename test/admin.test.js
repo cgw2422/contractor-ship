@@ -15,7 +15,7 @@ async function lastOrder() { return h.db.one('SELECT * FROM orders ORDER BY id D
 const post = (url, data = {}) => agent.post(url).type('form').send({ _csrf: agent.csrf, ...data });
 
 test('admin pages require authentication', async () => {
-  for (const url of ['/admin', '/admin/orders', '/admin/customers', '/admin/products', '/admin/suppliers', '/admin/reports', '/admin/settings', '/admin/orders/export.csv', '/admin/files/1']) {
+  for (const url of ['/admin', '/admin/orders', '/admin/customers', '/admin/products', '/admin/suppliers', '/admin/financials', '/admin/settings', '/admin/orders/export.csv', '/admin/files/1']) {
     const res = await h.request(app).get(url);
     assert.equal(res.status, 303, url);
     assert.equal(res.headers.location, '/admin/login');
@@ -304,17 +304,17 @@ test('payments, payment status, expenses and gross profit', async () => {
   assert.equal(fin.grossProfit, 27900 - 15500 - 1000 - 866);
   assert.equal(fin.margin, 37.8);
   // Profit report includes this order (paid today)
-  res = await agent.get('/admin/reports?period=year');
+  res = await agent.get('/admin/financials?period=year');
   assert.equal(res.status, 200);
   assert.match(res.text, /Proof Flow Concrete/);
   assert.match(res.text, /\$105\.34/);
   assert.match(res.text, /not net profit/);
-  const csv = await agent.get('/admin/reports?period=year&format=csv');
+  const csv = await agent.get('/admin/financials?period=year&format=csv');
   assert.match(csv.text, /105\.34/);
   // Refund flips status
   await post(`/admin/orders/${o.id}/payments`, { kind: 'refund', amount: '298.53', method: 'card' });
   assert.equal((await h.db.one('SELECT payment_status FROM orders WHERE id = $1', [o.id])).payment_status, 'refunded');
-  res = await agent.get('/admin/reports?period=year');
+  res = await agent.get('/admin/financials?period=year');
   assert.doesNotMatch(res.text, /Proof Flow Concrete/);
   // Invalid amounts rejected
   res = await post(`/admin/orders/${o.id}/payments`, { kind: 'payment', amount: 'lots' });
@@ -490,7 +490,7 @@ test('every admin page renders without errors', async () => {
   const s = await h.db.one('SELECT id FROM suppliers LIMIT 1');
   for (const url of ['/admin', '/admin?period=custom&from=2026-01-01&to=2026-12-31', '/admin/orders', '/admin/orders/new', `/admin/orders/${o.id}`, '/admin/customers', `/admin/customers/${cust.id}`,
     '/admin/products', '/admin/products/new', `/admin/products/${p.id}`, '/admin/suppliers', '/admin/suppliers/new', `/admin/suppliers/${s.id}`,
-    '/admin/reports', '/admin/reports?period=today', '/admin/reports?period=week', '/admin/reports?period=quarter', '/admin/reports?period=all',
+    '/admin/financials', '/admin/financials?period=today', '/admin/financials?period=week', '/admin/financials?period=quarter', '/admin/financials?period=all',
     '/admin/settings', '/admin/settings/notifications', '/admin/settings/admins']) {
     const res = await agent.get(url);
     assert.equal(res.status, 200, url);

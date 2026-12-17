@@ -1,0 +1,31 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= camp.status === 'paused' ? 'Resume' : 'Activate' %> “<%= camp.name %>”</h1><a class="btn" href="/admin/campaigns/<%= camp.id %>">← Back</a></div>
+<% if (act.problems.length) { %>
+  <div class="warn-box" role="alert"><strong>This campaign can't be activated yet:</strong><ul class="mb0"><% act.problems.forEach((p) => { %><li><%= p %></li><% }) %></ul></div>
+<% } %>
+<section class="card">
+  <h2>Summary</h2>
+  <dl class="kv">
+    <dt>Sending from</dt><dd><%= act.account ? act.account.from_name + ' <' + act.account.email + '>' : '—' %></dd>
+    <dt>Prospects</dt><dd><%= act.enrolled %> active in this campaign</dd>
+    <dt>Emails</dt><dd><%= act.steps.length %> step(s): <%= act.steps.map((s) => 'day ' + s.day_offset).join(', ') %></dd>
+    <dt>When</dt><dd><%= windowText %><%= camp.start_date ? ', starting ' + fmtDate(camp.start_date) : '' %></dd>
+    <dt>Pace</dt><dd>At most <%= perDay %> emails per day, one at a time<%= act.account ? ', at least ' + act.account.min_interval_seconds + ' seconds apart' : '' %>. First emails to everyone take about <%= days %> sending day(s).</dd>
+  </dl>
+</section>
+<section class="card">
+  <h2>Exactly what <%= sample.business_name %> will receive</h2>
+  <% previews.forEach((pv, i) => { %>
+    <h3 class="small">Step <%= i + 1 %> · day <%= act.steps[i].day_offset %></h3>
+    <p class="small"><strong>Subject:</strong> <%= i > 0 && act.steps[i].thread_reply ? 'Re: ' + previews[0].subject : pv.subject %></p>
+    <div class="pre email-preview"><%= pv.body %></div>
+  <% }) %>
+</section>
+<% if (!act.problems.length) { %>
+<form method="post" action="/admin/campaigns/<%= camp.id %>/activate" class="card form-grid">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="check"><input type="checkbox" name="confirm" value="1" required> I've reviewed these emails. They're accurate, identify my business, and go only to businesses I have a legitimate reason to contact.</label>
+  <div><button class="btn btn--primary" type="submit"><%= camp.status === 'paused' ? 'Resume campaign' : 'Activate campaign' %></button></div>
+</form>
+<% } %>
+<%- include('../_foot') %>

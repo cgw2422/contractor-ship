@@ -1,0 +1,37 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Campaigns</h1><a class="btn btn--primary" href="/admin/campaigns/new">+ New campaign</a></div>
+<%- include('_tabs') %>
+<% if (paused) { %>
+  <div class="warn-box"><strong>All outreach is paused.</strong> <a href="/admin/settings/outreach">Resume in Outreach &amp; compliance</a>.</div>
+<% } else { %>
+  <div class="card btn-row">
+    <span class="small"><%= queued %> outreach email(s) queued right now.</span>
+    <form method="post" action="/admin/settings/outreach/pause-all" data-confirm="Pause ALL outreach immediately? Active campaigns are paused and queued outreach emails are pulled back."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="campaigns"><button class="btn btn--danger btn--small" type="submit">Pause all outreach</button></form>
+  </div>
+<% } %>
+<% if (!readiness.ready) { %>
+  <div class="warn-box"><strong>Live outreach is blocked until:</strong><ul class="mb0"><% readiness.problems.filter((p) => p.key !== 'paused').forEach((p) => { %><li><a href="<%= p.href %>"><%= p.msg %></a></li><% }) %></ul></div>
+<% } %>
+<div class="stage-chips">
+  <a class="chip<%= !status ? ' chip--on' : '' %>" href="/admin/campaigns">Current</a>
+  <% ['active', 'paused', 'draft', 'completed', 'archived'].forEach((s) => { %><a class="chip<%= status === s ? ' chip--on' : '' %>" href="?status=<%= s %>"><%= c.CAMPAIGN_STATUS_LABELS[s] %></a><% }) %>
+</div>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Campaign</th><th>Status</th><th>Sending from</th><th class="num">Prospects</th><th class="num">Sent</th><th class="num">Replies</th><th class="num">Orders</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">No campaigns yet. <a href="/admin/campaigns/new">Create one</a> — it starts as a draft and never sends until you activate it.</td></tr><% } %>
+  <% rows.forEach((r) => { %>
+    <tr>
+      <td data-label="Campaign"><a class="rowlink" href="/admin/campaigns/<%= r.id %>"><%= r.name %></a><div class="small muted"><%= [r.target_industry, [r.target_city, r.target_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') %></div></td>
+      <td data-label="Status"><span class="badge badge--<%= r.status === 'active' ? 'ok' : r.status === 'paused' ? 'warn' : 'archived' %>"><%= c.CAMPAIGN_STATUS_LABELS[r.status] %></span></td>
+      <td data-label="From"><%= r.account_email || '—' %><div class="small muted">≤ <%= r.daily_limit %>/day</div></td>
+      <td data-label="Prospects" class="num"><%= r.enrolled %><div class="small muted"><%= r.active_n %> active</div></td>
+      <td data-label="Sent" class="num"><%= r.sent %></td>
+      <td data-label="Replies" class="num"><%= r.replied %></td>
+      <td data-label="Orders" class="num"><%= r.orders %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../_foot') %>

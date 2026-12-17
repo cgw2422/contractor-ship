@@ -1,0 +1,31 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Pipeline</h1><a class="btn btn--primary" href="/admin/prospects/new">+ Add prospect</a></div>
+<%- include('_tabs') %>
+<%- include('_filters', { action: '/admin/prospects/board' }) %>
+<p class="hint">Drag a card to another column to change its stage (or use the menu on each card). Moving to <strong>Customer</strong> converts the prospect; <strong>Do Not Contact</strong> adds them to the suppression list. Both stop all outreach.</p>
+<div class="board" data-board data-csrf="<%= csrf %>">
+  <% columns.forEach((col) => { %>
+  <section class="board__col" data-stage="<%= col.stage %>" aria-label="<%= col.label %>">
+    <h2 class="board__title"><%= col.label %> <span class="board__count" data-count><%= col.total %></span></h2>
+    <ol class="board__list" data-drop>
+      <% col.items.forEach((p) => { %>
+      <li class="board__card" draggable="true" data-id="<%= p.id %>">
+        <a href="/admin/prospects/<%= p.id %>" class="board__name"><%= p.business_name %></a>
+        <div class="small muted"><%= [p.contact_name, p.industry].filter(Boolean).join(' · ') %></div>
+        <div class="small muted"><%= [p.city, p.state].filter(Boolean).join(', ') %></div>
+        <% if (p.next_follow_up_at) { %><div class="small">Follow up <%= fmtDate(p.next_follow_up_at) %></div><% } %>
+        <form method="post" action="/admin/prospects/<%= p.id %>/stage" class="board__move">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="return_to" value="/admin/prospects/board<%= qs ? '?' + qs : '' %>">
+          <label class="visually-hidden" for="mv<%= p.id %>">Move <%= p.business_name %> to</label>
+          <select id="mv<%= p.id %>" name="stage" data-autosubmit><% Object.keys(c.STAGE_LABELS).forEach((s) => { %><option value="<%= s %>" <%= s === p.stage ? 'selected' : '' %>><%= c.STAGE_LABELS[s] %></option><% }) %></select>
+          <noscript><button class="btn btn--small" type="submit">Move</button></noscript>
+        </form>
+      </li>
+      <% }) %>
+    </ol>
+    <% if (col.total > col.items.length) { %><a class="small" href="/admin/prospects?stage=<%= col.stage %><%= qs ? '&' + qs : '' %>">View all <%= col.total %> →</a><% } %>
+  </section>
+  <% }) %>
+</div>
+<p class="board__status small" role="status" aria-live="polite" data-board-status></p>
+<%- include('../_foot') %>

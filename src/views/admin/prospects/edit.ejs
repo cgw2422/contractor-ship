@@ -1,0 +1,39 @@
+<%- include('../_head') %>
+<div class="page-head"><h1><%= p.id ? 'Edit ' + p.business_name : 'New prospect' %></h1><a class="btn" href="<%= p.id ? '/admin/prospects/' + p.id : '/admin/prospects' %>">← Back</a></div>
+<% const err = (k) => errors[k] ? '<span class="field-error">' + errors[k] + '</span>' : ''; %>
+<% if (Object.keys(errors).length) { %><div class="a-flash a-flash--error" role="alert">Please fix the highlighted fields.</div><% } %>
+<% if (dupes.length) { %>
+  <div class="warn-box" role="alert"><strong>Possible duplicate.</strong> This looks like:
+    <ul><% dupes.forEach((d) => { %><li><a href="/admin/<%= d.type === 'prospect' ? 'prospects' : 'customers' %>/<%= d.id %>"><%= d.type %> #<%= d.id %> — <%= d.name %></a> (same <%= d.by %>)</li><% }) %></ul>
+    Check the box at the bottom to save anyway.</div>
+<% } %>
+<form method="post" action="/admin/prospects/<%= p.id ? p.id : 'new' %>" class="card form-grid form-grid--2" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="f">Business name <input type="text" name="business_name" value="<%= p.business_name %>" required><%- err('business_name') %></label>
+  <label class="f">Owner / contact name <input type="text" name="contact_name" value="<%= p.contact_name %>"></label>
+  <label class="f">Email <input type="email" name="email" value="<%= p.email %>"><%- err('email') %></label>
+  <label class="f">Phone <input type="tel" name="phone" value="<%= p.phone %>"></label>
+  <label class="f">Website <input type="text" name="website" value="<%= p.website %>" placeholder="example.com"></label>
+  <label class="f">Facebook page <input type="text" name="facebook" value="<%= p.facebook %>"></label>
+  <label class="f">Industry <select name="industry"><option value="">—</option><% const inds = opts.industries.includes(p.industry) || !p.industry ? opts.industries : [p.industry, ...opts.industries]; inds.forEach((i) => { %><option <%= p.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+  <label class="f">Lead source <select name="lead_source"><option value="">—</option><% const srcs = opts.leadSources.includes(p.lead_source) || !p.lead_source ? opts.leadSources : [p.lead_source, ...opts.leadSources]; srcs.forEach((s) => { %><option <%= p.lead_source === s ? 'selected' : '' %>><%= s %></option><% }) %></select></label>
+  <div class="form-grid form-grid--3 span-all">
+    <label class="f">City <input type="text" name="city" value="<%= p.city %>"></label>
+    <label class="f">State <input type="text" name="state" value="<%= p.state %>" maxlength="30" placeholder="NC"></label>
+    <label class="f">ZIP <input type="text" name="zip" value="<%= p.zip %>" inputmode="numeric" maxlength="10"></label>
+  </div>
+  <label class="f">Tags <span class="hint">(comma separated)</span><input type="text" name="tags" value="<%= (p.tags || []).join(', ') %>" list="tag-options"></label>
+  <datalist id="tag-options"><% opts.tags.forEach((t) => { %><option value="<%= t.t %>"><% }) %></datalist>
+  <label class="f">Next follow-up <input type="date" name="next_follow_up_at" value="<%= p.next_follow_up_at ? (p.next_follow_up_at instanceof Date ? p.next_follow_up_at.toISOString().slice(0, 10) : String(p.next_follow_up_at).slice(0, 10)) : '' %>"></label>
+  <% if (!p.id) { %>
+  <label class="f">Starting stage <select name="stage"><option value="new">New Prospect</option><option value="ready" <%= p.stage === 'ready' ? 'selected' : '' %>>Ready for Outreach</option></select></label>
+  <% } %>
+  <label class="f span-all">Notes <textarea name="notes" rows="4"><%= p.notes %></textarea></label>
+  <label class="f span-all">Custom fields <span class="hint">(one per line as “Field: value”, e.g. “Trucks: 4”)</span><textarea name="custom_fields" rows="3"><%= customText %></textarea></label>
+  <% if (dupes.length) { %><label class="check span-all"><input type="checkbox" name="confirm_duplicate" value="1"> Save anyway — this is a different business</label><% } %>
+  <div class="span-all btn-row">
+    <button class="btn btn--navy" type="submit">Save prospect</button>
+    <% if (!p.id) { %><button class="btn" type="submit" name="save_and_new" value="1">Save &amp; add another</button><% } %>
+  </div>
+</form>
+<%- include('../_foot') %>

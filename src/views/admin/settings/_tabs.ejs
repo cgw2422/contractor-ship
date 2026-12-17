@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Settings sections">
+  <% [['/admin/settings', 'General'], ['/admin/settings/email-accounts', 'Email accounts'], ['/admin/settings/outreach', 'Outreach & compliance'], ['/admin/settings/suppressions', 'Suppression list'], ['/admin/settings/email-log', 'Send log'], ['/admin/settings/admins', 'Admins']].forEach(([href, label]) => { %>
+    <a href="<%= href %>" <%- (path === href || (href !== '/admin/settings' && path.startsWith(href))) ? 'aria-current="page"' : '' %>><%= label %></a>
+  <% }) %>
+</nav>

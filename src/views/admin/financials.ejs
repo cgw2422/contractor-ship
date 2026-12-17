@@ -1,0 +1,58 @@
+<%- include('_head') %>
+<div class="page-head"><h1>Financials</h1><a class="btn" href="/admin/financials?period=<%= period.key %>&from=<%= period.from %>&to=<%= period.to %>&format=csv">Export CSV</a></div>
+<div class="card"><%- include('_period') %></div>
+<% const t = r.totals; const f = (x) => money.formatCents(x); %>
+<div class="stats">
+  <div class="stat stat--accent"><div class="stat__label">Gross profit</div><div class="stat__value"><%= f(t.grossProfit) %></div><div class="stat__note"><%= t.count %> paid order<%= t.count === 1 ? '' : 's' %></div></div>
+  <div class="stat"><div class="stat__label">Gross margin</div><div class="stat__value"><%= t.margin === null ? '—' : t.margin + '%' %></div></div>
+  <div class="stat"><div class="stat__label">Revenue collected</div><div class="stat__value"><%= f(r.collected) %></div><div class="stat__note">Payments in period, net of <%= f(r.refunds) %> refunds</div></div>
+  <div class="stat"><div class="stat__label">Net sales (paid orders)</div><div class="stat__value"><%= f(t.netSales) %></div><div class="stat__note">Before sales tax</div></div>
+  <div class="stat"><div class="stat__label">Supplier costs</div><div class="stat__value"><%= f(t.supplierCost) %></div><% if (t.estimatedCount) { %><div class="stat__note"><%= t.estimatedCount %> order<%= t.estimatedCount === 1 ? '' : 's' %> using estimates</div><% } %></div>
+  <div class="stat"><div class="stat__label">Average order value</div><div class="stat__value"><%= t.avgOrderValue === null ? '—' : f(t.avgOrderValue) %></div></div>
+  <div class="stat"><div class="stat__label">Avg gross profit / order</div><div class="stat__value"><%= t.avgGrossProfit === null ? '—' : f(t.avgGrossProfit) %></div></div>
+  <div class="stat"><div class="stat__label">Completed orders</div><div class="stat__value"><%= r.completedOrders %></div></div>
+  <div class="stat"><div class="stat__label">Repeat customers</div><div class="stat__value"><%= r.repeatCustomers %></div><div class="stat__note">of <%= r.customers %> paying customer<%= r.customers === 1 ? '' : 's' %> in period</div></div>
+</div>
+
+<section class="card">
+  <h2><%= goal.year %> annual gross profit goal</h2>
+  <p><strong><%= f(goal.achieved) %></strong> of <%= money.formatCents(goal.goal, { trim: true }) %> (<%= goal.pct %>%)</p>
+  <progress class="bar" max="100" value="<%= goal.pct %>" aria-label="Goal progress"><%= goal.pct %>%</progress>
+  <div class="stats mt">
+    <div class="stat"><div class="stat__label">Remaining</div><div class="stat__value"><%= f(goal.remaining) %></div></div>
+    <div class="stat"><div class="stat__label">Working days left</div><div class="stat__value"><%= goal.workingDaysRemaining %></div><div class="stat__note">Mon–Fri through Dec 31</div></div>
+    <div class="stat"><div class="stat__label">Needed per working day</div><div class="stat__value"><%= f(goal.requiredPerDay) %></div></div>
+  </div>
+  <p class="hint mb0">Change the goal in <a href="/admin/settings#goal">Settings</a>.</p>
+</section>
+
+<section class="card">
+  <h2>Cost breakdown</h2>
+  <table class="t">
+    <tr><td>Net sales before sales tax</td><td class="num"><%= f(t.netSales) %></td></tr>
+    <tr><td>− Supplier printing &amp; shipping costs</td><td class="num"><%= f(t.supplierCost) %></td></tr>
+    <tr><td>− Design expenses</td><td class="num"><%= f(t.designCost) %></td></tr>
+    <tr><td>− Payment processing fees</td><td class="num"><%= f(t.processingCost) %></td></tr>
+    <tr><td>− Other direct order expenses</td><td class="num"><%= f(t.otherCost) %></td></tr>
+    <tr><td><strong>= Gross profit</strong></td><td class="num"><strong><%= f(t.grossProfit) %></strong></td></tr>
+  </table>
+  <div class="note-box">
+    <strong>Gross profit is not net profit.</strong> Gross profit only subtracts direct order costs. Your actual net business profit also subtracts overhead and operating expenses (software, phone, vehicle, marketing, insurance, taxes, your own pay, etc.), which are not tracked here.
+    Orders count toward profit on the date they became fully paid; cancelled and refunded orders are excluded. Until actual supplier costs are entered, the estimate captured with the order is used.
+  </div>
+</section>
+
+<section class="card card--flat">
+  <div class="card-pad"><h2>Paid orders in period</h2></div>
+  <div class="table-wrap"><table class="t t--stack">
+    <thead><tr><th>Request</th><th>Business</th><th>Paid</th><th class="num">Net sales</th><th class="num">Costs</th><th class="num">Gross profit</th><th class="num">Margin</th></tr></thead>
+    <tbody>
+    <% if (!r.recognized.length) { %><tr><td colspan="7" class="muted">No paid orders in this period.</td></tr><% } %>
+    <% r.recognized.sort((a, b) => new Date(b.order.paid_at) - new Date(a.order.paid_at)).forEach(({ order: o, fin }) => { %>
+      <tr><td data-label="Request"><a class="rowlink" href="/admin/orders/<%= o.id %>"><%= o.request_number %></a></td><td data-label="Business"><%= o.business_name %></td><td data-label="Paid"><%= fmtDate(o.paid_at) %></td><td data-label="Net sales" class="num"><%= f(fin.netSales) %></td><td data-label="Costs" class="num"><%= f(fin.totalCosts) %><%= fin.usingEstimate ? '*' : '' %></td><td data-label="Gross profit" class="num"><%= f(fin.grossProfit) %></td><td data-label="Margin" class="num"><%= fin.margin === null ? '—' : fin.margin + '%' %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <p class="hint card-pad">* includes estimated supplier cost</p>
+</section>
+<%- include('_foot') %>

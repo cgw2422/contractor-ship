@@ -1,0 +1,25 @@
+<%- include('../_head') %>
+<div class="page-head"><h1>Email templates</h1><a class="btn btn--primary" href="/admin/campaigns/templates/new">+ New template</a></div>
+<%- include('_tabs') %>
+<p class="sub">Plain-text templates for one-to-one emails and campaign steps. Campaign steps copy a template when added, so editing a template doesn't change campaigns already set up.</p>
+<div class="card card--flat"><div class="table-wrap">
+<table class="t t--stack">
+  <thead><tr><th>Template</th><th>Type</th><th>Subject</th><th class="num">Used in steps</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="muted">No templates.</td></tr><% } %>
+  <% rows.forEach((t) => { %>
+    <tr>
+      <td data-label="Template"><a class="rowlink" href="/admin/campaigns/templates/<%= t.id %>"><%= t.name %></a></td>
+      <td data-label="Type"><%= { introduction: 'Introduction', follow_up: 'Follow-up', other: 'Other' }[t.category] %></td>
+      <td data-label="Subject"><%= t.subject %></td>
+      <td data-label="Used" class="num"><%= t.used %></td>
+      <td><div class="btn-row">
+        <form method="post" action="/admin/campaigns/templates/<%= t.id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--small" type="submit">Duplicate</button></form>
+        <form method="post" action="/admin/campaigns/templates/<%= t.id %>/archive"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="archive" value="<%= showArchived ? '0' : '1' %>"><button class="btn btn--small" type="submit"><%= showArchived ? 'Restore' : 'Archive' %></button></form>
+      </div></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<p><a href="/admin/campaigns/templates<%= showArchived ? '' : '?archived=1' %>"><%= showArchived ? '← Current templates' : 'Archived templates' %></a></p>
+<%- include('../_foot') %>
