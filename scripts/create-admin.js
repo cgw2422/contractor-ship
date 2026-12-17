@@ -43,7 +43,7 @@ function askHidden(question) {
     const existing = await pool.query('SELECT id FROM admins WHERE lower(email) = $1', [email]);
     if (existing.rows.length) {
       if (!reset) throw new Error('An administrator with that email exists. Use --reset to set a new password.');
-      await pool.query('UPDATE admins SET password_hash = $2, password_changed_at = now(), failed_logins = 0, locked_until = NULL, disabled = FALSE WHERE id = $1', [existing.rows[0].id, hash]);
+      await pool.query('UPDATE admins SET password_hash = $2, password_changed_at = now(), session_version = session_version + 1, failed_logins = 0, locked_until = NULL, disabled = FALSE WHERE id = $1', [existing.rows[0].id, hash]);
       console.log(`Password reset for ${email}. Existing sessions were signed out.`);
     } else {
       await pool.query('INSERT INTO admins (email, name, password_hash) VALUES ($1,$2,$3)', [email, name, hash]);

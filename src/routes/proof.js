@@ -2,7 +2,7 @@
 // Customer-facing proof approval. Access is by an unguessable, revocable token only.
 // Shows no internal costs, supplier info, or private contact details.
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const config = require('../config');
 const db = require('../db/pool');
 const logger = require('../lib/logger');

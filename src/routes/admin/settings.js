@@ -210,7 +210,7 @@ router.post('/admins/:id/toggle', async (req, res, next) => {
       const active = (await db.one('SELECT count(*)::int AS n FROM admins WHERE NOT disabled')).n;
       if (active <= 1) { req.flash('error', 'At least one active administrator is required.'); return res.redirect(303, '/admin/settings/admins'); }
     }
-    await db.query('UPDATE admins SET disabled = NOT disabled, updated_at = now() WHERE id = $1', [target.id]);
+    await db.query('UPDATE admins SET disabled = NOT disabled, session_version = session_version + 1, updated_at = now() WHERE id = $1', [target.id]);
     req.flash('ok', target.disabled ? 'Administrator re-enabled.' : 'Administrator disabled and signed out.');
     res.redirect(303, '/admin/settings/admins');
   } catch (e) { next(e); }
@@ -225,9 +225,9 @@ router.post('/password', async (req, res, next) => {
     if (!ok) problems.unshift('Current password is incorrect.');
     if (pw !== String(req.body.confirm_password || '')) problems.push('New passwords do not match.');
     if (problems.length) { req.flash('error', problems.join(' ')); return res.redirect(303, '/admin/settings/admins'); }
-    await db.query('UPDATE admins SET password_hash = $2, password_changed_at = now(), updated_at = now() WHERE id = $1', [me.id, await security.hashPassword(pw)]);
-    // Other sessions are invalidated (password_changed_at); keep this one valid.
-    req.session.loginAt = Date.now() + 2000;
+    const upd = await db.one('UPDATE admins SET password_hash = $2, password_changed_at = now(), session_version = session_version + 1, updated_at = now() WHERE id = $1 RETURNING session_version', [me.id, await security.hashPassword(pw)]);
+    // All other sessions are signed out (session_version changed); keep this one valid.
+    req.session.sv = upd.session_version;
     req.flash('ok', 'Password changed. Other sessions have been signed out.');
     res.redirect(303, '/admin/settings/admins');
   } catch (e) { next(e); }

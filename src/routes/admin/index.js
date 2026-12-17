@@ -2,7 +2,7 @@
 const express = require('express');
 const session = require('express-session');
 const PgStore = require('connect-pg-simple')(session);
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const config = require('../../config');
 const db = require('../../db/pool');
 const logger = require('../../lib/logger');
@@ -105,6 +105,7 @@ router.post('/login', loginLimiter, security.requireCsrf, async (req, res, next)
       if (err) return next(err);
       req.session.adminId = admin.id;
       req.session.loginAt = Date.now();
+      req.session.sv = admin.session_version;
       req.session.csrf = security.randomToken(24);
       logger.info('admin login', { admin: admin.id });
       req.session.save(() => res.redirect(303, returnTo));
@@ -163,9 +164,9 @@ async function requireAdmin(req, res, next) {
       if (req.method === 'GET') req.session.returnTo = req.originalUrl;
       return res.redirect(303, '/admin/login');
     }
-    const admin = await db.one('SELECT id, email, name, disabled, password_changed_at FROM admins WHERE id = $1', [req.session.adminId]);
+    const admin = await db.one('SELECT id, email, name, disabled, session_version FROM admins WHERE id = $1', [req.session.adminId]);
     // Invalidate sessions for disabled accounts or after a password change.
-    if (!admin || admin.disabled || new Date(admin.password_changed_at).getTime() > (req.session.loginAt || 0) + 1000) {
+    if (!admin || admin.disabled || admin.session_version !== req.session.sv) {
       return req.session.destroy(() => res.redirect(303, '/admin/login'));
     }
     req.admin = admin;

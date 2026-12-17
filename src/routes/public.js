@@ -1,6 +1,6 @@
 'use strict';
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const config = require('../config');
 const db = require('../db/pool');
 const logger = require('../lib/logger');

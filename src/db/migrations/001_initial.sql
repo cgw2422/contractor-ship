@@ -16,6 +16,7 @@ CREATE TABLE admins (
   locked_until    TIMESTAMPTZ,
   last_login_at   TIMESTAMPTZ,
   password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  session_version INTEGER NOT NULL DEFAULT 1,  -- bump to sign out all sessions
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
