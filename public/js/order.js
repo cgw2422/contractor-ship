@@ -51,10 +51,15 @@
   // Move focus to the error summary after a failed submission
   var summary = form.querySelector('[data-error-summary]');
   if (summary) {
-    summary.focus();
-    var firstInvalid = form.querySelector('[aria-invalid="true"]');
-    if (firstInvalid && window.matchMedia('(max-width: 999px)').matches) {
-      setTimeout(function () { firstInvalid.scrollIntoView({ block: 'center' }); }, 50);
-    }
+    // Wait for the #order fragment scroll to finish, which otherwise resets focus to the body.
+    var focusSummary = function () {
+      setTimeout(function () {
+        summary.focus({ preventScroll: true });
+        var firstInvalid = form.querySelector('[aria-invalid="true"]');
+        (firstInvalid || summary).scrollIntoView({ block: 'center' });
+      }, 0);
+    };
+    if (document.readyState === 'complete') focusSummary();
+    else window.addEventListener('load', focusSummary);
   }
 })();

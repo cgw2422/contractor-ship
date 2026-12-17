@@ -9,5 +9,5 @@
     <label class="f">To <input type="date" name="to" value="<%= period.key === 'custom' ? period.to : '' %>"></label>
     <button class="btn" type="submit">Apply</button>
   </div>
-  <p class="sub mb0"><%= period.label %>: <%= fmtDate(period.from) %> – <%= fmtDate(period.to) %><span class="hint">(choose “Custom range” to use the dates)</span></p>
+  <p class="sub mb0"><%= period.label %>: <%= fmtDate(period.from) %> – <%= fmtDate(period.to) %><span class="hint"> (choose “Custom range” to use the dates)</span></p>
 </form>

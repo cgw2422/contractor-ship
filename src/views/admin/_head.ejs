@@ -17,15 +17,13 @@
 <header class="a-header">
   <div class="a-header__inner">
     <a class="a-brand" href="/admin"><img src="/img/logo-reverse.svg" alt="Contractor Print Supply" width="1858" height="356"><span>Admin</span></a>
+    <% const nav = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'], ['/admin/customers', 'Customers'], ['/admin/reports', 'Profit'], ['/admin/products', 'Products'], ['/admin/suppliers', 'Suppliers'], ['/admin/settings', 'Settings']];
+       const navLinks = () => nav.map(([href, label]) => { const active = href === '/admin' ? (path === '/admin' || path === '/admin/') : (('/admin' + path).startsWith(href) || path.startsWith(href)); return '<a href="' + href + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>'; }).join('');
+       const logout = '<form method="post" action="/admin/logout" class="a-nav__logout"><input type="hidden" name="_csrf" value="' + csrf + '"><button type="submit">Sign out</button></form>'; %>
+    <nav class="a-nav a-nav--desktop" aria-label="Admin"><%- navLinks() %><%- logout %></nav>
     <details class="a-nav-toggle">
       <summary>Menu</summary>
-      <nav class="a-nav" aria-label="Admin">
-        <% const nav = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'], ['/admin/customers', 'Customers'], ['/admin/reports', 'Profit'], ['/admin/products', 'Products'], ['/admin/suppliers', 'Suppliers'], ['/admin/settings', 'Settings']]; %>
-        <% nav.forEach(([href, label]) => { const active = href === '/admin' ? (path === '/admin' || path === '/admin/') : (('/admin' + path).startsWith(href) || path.startsWith(href)); %>
-          <a href="<%= href %>" <%- active ? 'aria-current="page"' : '' %>><%= label %></a>
-        <% }) %>
-        <form method="post" action="/admin/logout" class="a-nav__logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
-      </nav>
+      <nav class="a-nav" aria-label="Admin menu"><%- navLinks() %><%- logout %></nav>
     </details>
   </div>
 </header>

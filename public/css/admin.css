@@ -28,13 +28,12 @@ p { margin: 0 0 10px; }
 .a-nav a:hover, .a-nav button:hover { background: rgba(255,255,255,.08); }
 .a-nav__logout { margin: 0; }
 @media (max-width: 899px) { .a-nav-toggle { width: 100%; } .a-nav-toggle > summary { margin-left: auto; width: max-content; } .a-header__inner { flex-wrap: nowrap; align-items: flex-start; } .a-nav-toggle:not([open]) { width: auto; } }
+.a-nav--desktop { display: none; }
 @media (min-width: 900px) {
-  .a-nav-toggle > summary { display: none; }
-  .a-nav-toggle { display: block; }
-  .a-nav-toggle:not([open]) > .a-nav { display: flex; }
-  .a-nav { flex-direction: row; padding: 0; flex-wrap: wrap; }
-  .a-nav a, .a-nav button { width: auto; padding: 8px 12px; }
-  .a-nav a[aria-current=page] { box-shadow: inset 0 -3px 0 var(--orange); }
+  .a-nav-toggle { display: none; }
+  .a-nav--desktop { display: flex; flex-direction: row; padding: 0; flex-wrap: wrap; }
+  .a-nav--desktop a, .a-nav--desktop button { width: auto; padding: 8px 12px; }
+  .a-nav--desktop a[aria-current=page] { box-shadow: inset 0 -3px 0 var(--orange); }
 }
 
 .a-main { max-width: 1400px; margin: 0 auto; padding: 18px 14px 60px; }

@@ -5,7 +5,7 @@
   "description": "Contractor Print Supply — order request website and admin dashboard",
   "main": "server.js",
   "engines": {
-    "node": ">=20.11"
+    "node": ">=20.11 <25"
   },
   "scripts": {
     "start": "node server.js",
