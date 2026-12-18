@@ -16,7 +16,7 @@
 <% if (admin) { %>
 <header class="a-header">
   <div class="a-header__inner">
-    <a class="a-brand" href="/admin"><img src="/img/logo-reverse.svg" alt="Contractor Print Supply" width="1858" height="356"><span>Admin</span></a>
+    <a class="a-brand" href="/admin"><img src="/img/logo-reverse.svg" alt="Contractor Print Supply" width="1855" height="353"><span>Admin</span></a>
     <% const nav = [['/admin', 'Dashboard'], ['/admin/today', 'Today'], ['/admin/inbox', 'Inbox'], ['/admin/prospects', 'Prospects'], ['/admin/campaigns', 'Campaigns'], ['/admin/orders', 'Orders'], ['/admin/customers', 'Customers'], ['/admin/products', 'Products'], ['/admin/suppliers', 'Suppliers'], ['/admin/financials', 'Financials'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
        const unread = typeof navUnread === 'number' ? navUnread : 0;
        const navLinks = () => nav.map(([href, label]) => { const full = (path.startsWith('/admin') ? path : '/admin' + path).replace(/\/$/, '') || '/admin'; const active = href === '/admin' ? full === '/admin' : (full === href || full.startsWith(href + '/')); const badge = href === '/admin/inbox' && unread ? ' <span class="nav-badge" aria-label="' + unread + ' unread">' + unread + '</span>' : (href === '/admin/settings' && typeof accountErrors === 'number' && accountErrors ? ' <span class="nav-badge nav-badge--warn" aria-label="email account needs attention">!</span>' : ''); return '<a href="' + href + '"' + (active ? ' aria-current="page"' : '') + '>' + label + badge + '</a>'; }).join('');

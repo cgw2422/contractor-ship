@@ -21,8 +21,19 @@ test('homepage renders order form, SEO, and hides internal data', async () => {
   assert.match(html, /The Jobsite Pack/);
   assert.match(html, /\$699/);
   assert.match(html, /Something Else/);
-  assert.match(html, /Submit Order Request/);
-  assert.match(html, /We'll confirm your order and send you a design proof before payment\./);
+  assert.match(html, /Get My Print Order Started/);
+  assert.match(html, /No payment required today\. We'll confirm your order and send you a design proof\./);
+  // Reassurance under the packages
+  assert.match(html, /Professional design included/);
+  assert.match(html, /Standard shipping included for eligible addresses/);
+  assert.match(html, /No payment until you approve your design/);
+  assert.match(html, /Custom orders are subject to their confirmed quote\./);
+  // The customer must choose a package on purpose
+  assert.doesNotMatch(html, /name="package"[^>]*checked/);
+  // Logo, website and notes live in a collapsed section
+  assert.match(html, /<details class="optional" data-optional>\s*<summary><span>Add logo or design instructions <span class="opt">\(optional\)<\/span>/);
+  assert.match(html, /src="\/img\/pkg-door-hangers\.webp"/);
+  assert.match(html, /src="\/img\/pkg-jobsite\.webp"/);
   assert.match(html, /YOU RUN YOUR BUSINESS\.|You run your business\./i);
   assert.match(html, /Printing for contractors\./i);
   assert.match(html, /property="og:image"/);

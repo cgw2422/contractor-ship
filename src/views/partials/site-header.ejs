@@ -2,10 +2,11 @@
 <header class="site-header">
   <div class="wrap site-header__inner">
     <a class="site-logo" href="/" aria-label="<%= settings.business_name %> home">
-      <% if (settings.site_logo_file_id) { %><img src="/site-logo/<%= settings.site_logo_file_id %>" alt="<%= settings.business_name %>" class="site-logo__custom"><% } else { %><img src="/img/logo.svg" width="1858" height="356" alt="<%= settings.business_name %>"><% } %>
+      <% if (settings.site_logo_file_id) { %><img src="/site-logo/<%= settings.site_logo_file_id %>" alt="<%= settings.business_name %>" class="site-logo__custom"><% } else { %><img src="/img/logo.svg" width="1855" height="353" alt="<%= settings.business_name %>"><% } %>
     </a>
-    <% if (settings.public_phone || settings.public_email) { %>
-      <a class="header-contact" href="/#contact"><span class="header-contact__q">Questions?</span> <span class="header-contact__a">Contact us</span></a>
+    <% const hdrDigits = (settings.public_phone || '').replace(/\D/g, '').slice(-10); %>
+    <% if (hdrDigits.length === 10) { %>
+      <a class="header-contact" href="tel:+1<%= hdrDigits %>"><span class="header-contact__q">Questions? <%= settings.public_phone_texts ? 'Call or Text Us' : 'Call Us' %></span> <span class="header-contact__a"><%= settings.public_phone %></span></a>
     <% } %>
   </div>
 </header>

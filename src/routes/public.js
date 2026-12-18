@@ -23,7 +23,8 @@ function noStore(res) {
 async function renderHome(req, res, { values = {}, errors = {}, status = 200 } = {}) {
   const products = await activeProducts();
   let selected = values.package || req.query.package || '';
-  if (!products.some((p) => p.slug === selected)) selected = (products.find((p) => !p.is_quote) || products[0] || {}).slug;
+  // No default: the customer picks a package on purpose (a ?package= link may preselect one).
+  if (!products.some((p) => p.slug === selected)) selected = '';
   noStore(res);
   res.status(status).render('public/home', {
     title: 'Contractor Print Supply | Custom Printing for Contractors',
@@ -86,7 +87,7 @@ router.post('/order', orderLimiter, upload, async (req, res, next) => {
     }
     const tok = security.verifyFormToken(b.form_token, 'order', { minAgeMs: config.minFormSeconds * 1000 });
     if (!tok.ok) {
-      if (tok.reason === 'too_fast') errors.form = 'That was quick! Please review your details and press Submit again.';
+      if (tok.reason === 'too_fast') errors.form = 'That was quick! Please review your details and tap Get My Print Order Started again.';
       else errors.form = 'Your form expired. Please review your details and submit again.';
       return renderHome(req, res, { values, errors, status: 400 });
     }

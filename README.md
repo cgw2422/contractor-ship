@@ -285,6 +285,6 @@ src/routes/             public, proof, stripe-webhook, admin/*
 src/views/              EJS templates (public, admin, partials)
 public/                 static assets (CSS, JS, fonts, images)
 assets/brand/           vector logo sources
-scripts/                migrate, create-admin, build-assets
+scripts/                migrate, create-admin, build-logo (vector logo from geometry), build-assets (PNG/favicon/thumbnails)
 test/                   node:test + supertest suites
 ```

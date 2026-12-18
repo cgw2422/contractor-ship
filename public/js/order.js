@@ -45,7 +45,7 @@
   });
   // Re-enable if the page is restored from the back/forward cache
   window.addEventListener('pageshow', function (e) {
-    if (e.persisted && btn) { submitting = false; btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.textContent = 'Submit Order Request'; }
+    if (e.persisted && btn) { submitting = false; btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.textContent = 'Get My Print Order Started'; }
   });
 
   // Move focus to the error summary after a failed submission

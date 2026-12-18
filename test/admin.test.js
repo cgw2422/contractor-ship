@@ -419,6 +419,7 @@ test('settings: public contact appears only when configured; FAQ editable', asyn
   require('../src/lib/settings').clearCache();
   let home = await h.request(app).get('/');
   assert.match(home.text, /Questions\?/);
+  assert.match(home.text, /<a class="header-contact" href="tel:\+15552123434"><span class="header-contact__q">Questions\? Call or Text Us<\/span> <span class="header-contact__a">\(555\) 212-3434<\/span><\/a>/);
   assert.match(home.text, /tel:\+15552123434/);
   assert.match(home.text, /sms:\+15552123434/);
   assert.match(home.text, /hello@example\.com/);

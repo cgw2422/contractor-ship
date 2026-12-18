@@ -18,6 +18,11 @@ const sameAs = Object.values(settings.social || {}).filter(Boolean);
 if (sameAs.length) ld.sameAs = sameAs;
 %>
 <%- include('../partials/head', { headExtra: '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>' }) %>
+<%
+// Small package thumbnails (sample designs for a fictional company; decorative — the text names the package)
+const thumbs = { 'door-hanger-pack': '/img/pkg-door-hangers.webp', 'jobsite-pack': '/img/pkg-jobsite.webp' };
+const optionalOpen = !!(values.website || values.notes || errors.files || errors.website || errors.notes);
+%>
 <body class="page-home">
 <%- include('../partials/site-header') %>
 <main id="main">
@@ -48,16 +53,19 @@ if (sameAs.length) ld.sameAs = sameAs;
           </div>
 
           <fieldset class="packages" <%- errors.package ? 'aria-describedby="err-package"' : '' %>>
-            <legend class="visually-hidden">Choose a package</legend>
+            <legend class="packages__legend">1. Choose a package</legend>
             <%- err('package') %>
             <% products.forEach((p) => { const id = 'pkg-' + p.slug; %>
             <div class="pkg<%= p.is_quote ? ' pkg--quote' : '' %>">
-              <input class="pkg__input" type="radio" name="package" id="<%= id %>" value="<%= p.slug %>" <%= selected === p.slug ? 'checked' : '' %> <%- p.is_quote ? 'data-quote' : '' %> required>
+              <input class="pkg__input" type="radio" name="package" id="<%= id %>" value="<%= p.slug %>" <%= selected === p.slug ? 'checked' : '' %> <%- p.is_quote ? 'data-quote' : '' %> required <%- errors.package ? 'aria-invalid="true"' : '' %>>
               <label class="pkg__label" for="<%= id %>">
-                <span class="pkg__radio" aria-hidden="true"></span>
+                <span class="pkg__media" aria-hidden="true">
+                  <% if (thumbs[p.slug]) { %><img class="pkg__thumb" src="<%= thumbs[p.slug] %>" width="60" height="60" alt="" decoding="async"><% } else { %><span class="pkg__icon"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 2h12v5H6V2zm-2 7h16a2 2 0 012 2v6h-4v5H6v-5H2v-6a2 2 0 012-2zm4 7v4h8v-4H8zm10-4.5a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5z" fill="currentColor"/></svg></span><% } %>
+                  <span class="pkg__radio"></span>
+                </span>
                 <span class="pkg__text">
                   <span class="pkg__top"><span class="pkg__name"><%= p.name %></span><% if (fmtPrice(p)) { %><span class="visually-hidden"> — </span><span class="pkg__price"><%= fmtPrice(p) %></span><% } else if (p.is_quote) { %><span class="visually-hidden"> — </span><span class="pkg__price pkg__price--quote">Quote</span><% } %></span>
-                  <span class="pkg__summary"><%= p.is_quote ? 'Request a custom quote — signs, flyers, banners, magnets & more' : p.summary %></span>
+                  <span class="pkg__summary"><%= p.is_quote ? 'Signs, flyers, banners, magnets & more' : p.summary %></span>
                 </span>
               </label>
               <% if (!p.is_quote && p.includes && p.includes.length) { %>
@@ -72,34 +80,46 @@ if (sameAs.length) ld.sameAs = sameAs;
           </fieldset>
 
           <div class="field quote-field" data-quote-field>
-            <label for="custom_request">What do you need printed? <span class="req">(required for quotes)</span></label>
-            <textarea id="custom_request" name="custom_request" rows="3" maxlength="2000" placeholder="e.g. 50 yard signs, 2 vinyl banners for my trailer, magnets for my truck" <%- inv('custom_request') %>><%= values.custom_request || '' %></textarea>
+            <label for="custom_request">What do you need printed?</label>
+            <textarea id="custom_request" name="custom_request" rows="3" maxlength="2000" placeholder="e.g. 50 yard signs, 2 vinyl banners, truck magnets" <%- inv('custom_request') %>><%= values.custom_request || '' %></textarea>
             <%- err('custom_request') %>
           </div>
 
-          <div class="field">
-            <label for="business_name">Business name</label>
-            <input id="business_name" name="business_name" type="text" autocomplete="organization" maxlength="120" required value="<%= values.business_name || '' %>" <%- inv('business_name') %>>
-            <%- err('business_name') %>
+          <div class="assure">
+            <ul class="assure__list">
+              <li>Professional design included</li>
+              <li>Standard shipping included for eligible addresses</li>
+              <li>No payment until you approve your design</li>
+            </ul>
+            <p class="assure__note">Custom orders are subject to their confirmed quote. Photos show sample designs for a fictional business.</p>
           </div>
-          <div class="field">
-            <label for="contact_name">Your name</label>
-            <input id="contact_name" name="contact_name" type="text" autocomplete="name" autocapitalize="words" maxlength="100" required value="<%= values.contact_name || '' %>" <%- inv('contact_name') %>>
-            <%- err('contact_name') %>
+
+          <p class="form-step">2. Your details</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="business_name">Business name</label>
+              <input id="business_name" name="business_name" type="text" autocomplete="organization" autocapitalize="words" maxlength="120" required value="<%= values.business_name || '' %>" <%- inv('business_name') %>>
+              <%- err('business_name') %>
+            </div>
+            <div class="field">
+              <label for="contact_name">Your name</label>
+              <input id="contact_name" name="contact_name" type="text" autocomplete="name" autocapitalize="words" maxlength="100" required value="<%= values.contact_name || '' %>" <%- inv('contact_name') %>>
+              <%- err('contact_name') %>
+            </div>
           </div>
 
           <div class="field-group<%= errors.contact ? ' field-group--error' : '' %>" role="group" aria-labelledby="contact-legend">
-            <p class="field-group__label" id="contact-legend">Phone or email</p>
-            <p class="field-hint" id="contact-hint">Enter at least one. Most customers prefer text.</p>
+            <p class="field-group__label" id="contact-legend">Phone or email <span class="opt">— just one is fine</span></p>
+            <p class="visually-hidden" id="contact-hint">Enter a mobile phone number or an email address. Only one is required.</p>
             <%- err('contact') %>
             <div class="field-row">
               <div class="field">
-                <label for="phone">Mobile phone</label>
+                <label for="phone" class="field__sub">Mobile phone</label>
                 <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="40" value="<%= values.phone || '' %>" <%- errors.phone ? inv('phone') : contactInvalid %>>
                 <%- err('phone') %>
               </div>
               <div class="field">
-                <label for="email">Email</label>
+                <label for="email" class="field__sub">Email</label>
                 <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="<%= values.email || '' %>" <%- errors.email ? inv('email') : contactInvalid %>>
                 <%- err('email') %>
               </div>
@@ -112,48 +132,45 @@ if (sameAs.length) ld.sameAs = sameAs;
             <%- err('shipping_zip') %>
           </div>
 
-          <div class="field">
-            <label for="files">Upload your logo <span class="opt">(optional)</span></label>
-            <div class="file-input">
-              <input id="files" name="files" type="file" accept="<%= accept %>" multiple data-file-input aria-describedby="files-hint<%= errors.files ? ' err-files' : '' %>">
-              <span class="file-input__btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 17h14v4H5v-4z" fill="currentColor"/></svg> Choose a file</span>
-              <span class="file-input__name" data-file-name aria-hidden="true">No file chosen</span>
+          <details class="optional"<%= optionalOpen ? ' open' : '' %> data-optional>
+            <summary><span>Add logo or design instructions <span class="opt">(optional)</span></span></summary>
+            <div class="optional__body">
+              <div class="field">
+                <label for="files">Upload your logo</label>
+                <div class="file-input">
+                  <input id="files" name="files" type="file" accept="<%= accept %>" multiple data-file-input aria-describedby="files-hint<%= errors.files ? ' err-files' : '' %>">
+                  <span class="file-input__btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 17h14v4H5v-4z" fill="currentColor"/></svg> Choose a file</span>
+                  <span class="file-input__name" data-file-name aria-hidden="true">No file chosen</span>
+                </div>
+                <p class="field-hint" id="files-hint">PNG, JPG, WEBP, PDF or SVG · up to <%= maxMb %> MB each. No logo? No problem.</p>
+                <%- err('files') %>
+              </div>
+              <div class="field">
+                <label for="website">Business website or Facebook page</label>
+                <input id="website" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="300" value="<%= values.website || '' %>" <%- inv('website') %>>
+                <%- err('website') %>
+              </div>
+              <div class="field">
+                <label for="notes">Additional details and instructions</label>
+                <textarea id="notes" name="notes" rows="3" maxlength="3000" placeholder="Services to list, colors, timeline…" <%- inv('notes') %>><%= values.notes || '' %></textarea>
+                <%- err('notes') %>
+              </div>
             </div>
-            <p class="field-hint" id="files-hint">PNG, JPG, WEBP, PDF or SVG · up to <%= maxMb %> MB each. No logo? No problem.</p>
-            <%- err('files') %>
-          </div>
+          </details>
 
-          <div class="field">
-            <label for="website">Business website or Facebook page <span class="opt">(optional)</span></label>
-            <input id="website" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="300" value="<%= values.website || '' %>" <%- inv('website') %>>
-            <%- err('website') %>
-          </div>
-
-          <div class="field">
-            <label for="notes">Details <span class="opt">(optional)</span></label>
-            <textarea id="notes" name="notes" rows="3" maxlength="3000" placeholder="Anything else? Services to list, colors, timeline…"><%= values.notes || '' %></textarea>
-          </div>
-
-          <button class="btn-submit" type="submit" data-submit>Submit Order Request</button>
-          <p class="order-card__note">We'll confirm your order and send you a design proof before payment.</p>
+          <button class="btn-submit" type="submit" data-submit>Get My Print Order Started</button>
+          <p class="order-card__note">No payment required today. We'll confirm your order and send you a design proof.</p>
         </form>
       </div>
-      <div class="hero__aside">
-        <ul class="benefits" aria-label="What you get">
-          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11L3 21zm14.5-17.5l2.5 2.5 1.5-1.5a1 1 0 000-1.4l-1.1-1.1a1 1 0 00-1.4 0L17.5 3.5z" fill="currentColor"/></svg><span>Design included</span></li>
-          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M6 2h12v6H6V2zm-2 8h16a2 2 0 012 2v6h-4v4H6v-4H2v-6a2 2 0 012-2zm4 6v4h8v-4H8z" fill="currentColor"/></svg><span>Professional-quality printing</span></li>
-          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M1 5h13v10H1V5zm14 3h4l4 4v3h-8V8zM5.5 19.5a2 2 0 100-4 2 2 0 000 4zm13 0a2 2 0 100-4 2 2 0 000 4z" fill="currentColor"/></svg><span>Shipped directly to you</span></li>
-        </ul>
-        <figure class="hero__photo">
-          <picture>
-            <source media="(min-width: 1000px)" type="image/webp" srcset="/img/print-products-example-618.webp 618w, /img/print-products-example-480.webp 480w" sizes="(min-width: 1240px) 560px, 46vw">
-            <source media="(min-width: 1000px)" type="image/jpeg" srcset="/img/print-products-example-618.jpg">
-            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="618" height="488" alt="Example print package: a yard sign, door hangers and business cards printed with matching contractor branding on a job site" decoding="async">
-          </picture>
-          <figcaption>Illustrative example with a fictional company name — not a customer.</figcaption>
-        </figure>
-      </div>
 
+      <figure class="hero__photo">
+        <picture>
+          <source media="(min-width: 1000px)" type="image/webp" srcset="/img/print-products-example-618.webp 618w, /img/print-products-example-480.webp 480w" sizes="(min-width: 1240px) 600px, 46vw">
+          <source media="(min-width: 1000px)" type="image/jpeg" srcset="/img/print-products-example-618.jpg">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="618" height="488" alt="Example print package: a yard sign, door hangers and business cards printed with matching contractor branding on a job site" decoding="async">
+        </picture>
+        <figcaption>Illustrative example with a fictional company name — not a customer.</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -170,7 +187,7 @@ if (sameAs.length) ld.sameAs = sameAs;
 
   <% if (settings.faq && settings.faq.length) { %>
   <section class="faq" aria-labelledby="faq-title">
-    <div class="wrap wrap--narrow">
+    <div class="wrap"><div class="faq__inner">
       <h2 class="section-title" id="faq-title">Frequently asked questions</h2>
       <div class="faq__list">
         <% settings.faq.forEach((item) => { %>
@@ -181,7 +198,7 @@ if (sameAs.length) ld.sameAs = sameAs;
         <% }) %>
       </div>
       <% if (settings.shipping_info) { %><p class="faq__shipping"><%= settings.shipping_info %></p><% } %>
-    </div>
+    </div></div>
   </section>
   <% } %>
 </main>

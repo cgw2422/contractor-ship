@@ -66,6 +66,9 @@ async function main() {
   for (const w of [618, 480]) {
     await sharp(photo).resize({ width: w }).webp({ quality: 78, effort: 6 }).toFile(path.join(OUT, `print-products-example-${w}.webp`));
   }
+  // Package thumbnails for the order form (cropped from the same sample artwork; shown ~60px, 2.4x)
+  await sharp(photo).extract({ left: 362, top: 224, width: 254, height: 242 }).resize(144, 144, { fit: 'cover' }).webp({ quality: 74, effort: 6 }).toFile(path.join(OUT, 'pkg-door-hangers.webp'));
+  await sharp(photo).extract({ left: 40, top: 6, width: 578, height: 476 }).resize(144, 144, { fit: 'cover', position: 'centre' }).webp({ quality: 74, effort: 6 }).toFile(path.join(OUT, 'pkg-jobsite.webp'));
   await sharp(photo).resize({ width: 618 }).jpeg({ quality: 78, mozjpeg: true, progressive: true }).toFile(path.join(OUT, 'print-products-example-618.jpg'));
 
   // Social sharing image (1200x630) rendered with Playwright so the brand fonts are used
