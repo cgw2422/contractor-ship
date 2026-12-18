@@ -39,4 +39,13 @@ async function migrate() {
   }
 }
 
-module.exports = { migrate };
+/** Migration files not yet recorded as applied (all of them on an empty database). */
+async function pending() {
+  const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
+  const exists = (await pool.query(`SELECT to_regclass('schema_migrations') AS t`)).rows[0].t;
+  if (!exists) return files;
+  const done = new Set((await pool.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
+  return files.filter((f) => !done.has(f));
+}
+
+module.exports = { migrate, pending };

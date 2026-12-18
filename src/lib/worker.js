@@ -45,8 +45,10 @@ async function tick({ force = false } = {}) {
       if (!a.sync_enabled) continue;
       const due = force || !a.last_sync_at || Date.now() - new Date(a.last_sync_at).getTime() >= SYNC_EVERY_MS;
       if (!due) continue;
-      const r = await sync.syncAccount(a.id);
-      if (r && r.ok) result.synced++;
+      try {
+        const r = await sync.syncAccount(a.id);
+        if (r && r.ok) result.synced++;
+      } catch (err) { logger.error('inbox sync failed', { account: a.id, err }); }
     }
     return result;
   } finally {
@@ -55,10 +57,31 @@ async function tick({ force = false } = {}) {
   }
 }
 
+// Missing table/column: the database is behind the code. Say so plainly, once in a while,
+// instead of repeating the raw error every tick.
+const SCHEMA_CODES = new Set(['42P01', '42703']);
+let lastErrKey = '';
+let lastErrAt = 0;
+function reportTickError(err) {
+  const key = `${err.code || ''}:${err.message}`;
+  const now = Date.now();
+  if (key === lastErrKey && now - lastErrAt < 10 * 60000) return; // same error: at most every 10 minutes
+  lastErrKey = key;
+  lastErrAt = now;
+  if (SCHEMA_CODES.has(err.code)) {
+    logger.error('worker tick failed: database schema is out of date. Email sending and inbox sync are paused until migrations run. Redeploy (migrations apply automatically at startup) or run `npm run migrate`.', { err });
+  } else if (['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', '28P01', '3D000'].includes(err.code)) {
+    logger.error('worker tick failed: cannot reach the database. Check DATABASE_URL.', { err });
+  } else {
+    logger.error('worker tick failed', { err });
+  }
+}
+
 function runTick(opts) {
   if (running) return running;
   running = tick(opts)
-    .catch((err) => { logger.error('worker tick failed', { err }); return { error: err.message }; })
+    .then((r) => { lastErrKey = ''; return r; })
+    .catch((err) => { reportTickError(err); return { error: err.message }; })
     .finally(() => { running = null; });
   return running;
 }

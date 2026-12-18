@@ -7,8 +7,14 @@ const notify = require('./src/lib/notify');
 const worker = require('./src/lib/worker');
 
 async function start() {
-  if (process.env.MIGRATE_ON_START === 'true') {
-    const { migrate } = require('./src/db/migrate');
+  // Migrations normally run in Railway's pre-deploy step. If that step was skipped or the
+  // database is behind the code (e.g. a new feature's tables are missing), apply the pending
+  // migrations here. Each runs once, in a transaction, under an advisory lock, so this is safe
+  // with several replicas. A failed migration stops startup, so the previous deploy stays live.
+  const { migrate, pending } = require('./src/db/migrate');
+  const todo = process.env.MIGRATE_ON_START === 'true' ? ['(forced)'] : await pending();
+  if (todo.length) {
+    logger.info('applying database migrations at startup', { pending: todo });
     const { seed } = require('./src/db/seed');
     await migrate();
     await seed();
